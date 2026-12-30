@@ -1,0 +1,51 @@
+import { useState, forwardRef } from 'react';
+import PhoneNumberInput from 'react-phone-number-input/input';
+
+import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
+
+import { DEFAULT_COUNTRY } from 'src/constants/app';
+
+import { getCountryCode } from './utils';
+import { CountryListPopover } from './list';
+
+// ----------------------------------------------------------------------
+
+export const PhoneInput = forwardRef(({ value, onChange, placeholder, country: inputCountryCode, disableSelect, ...other }, ref) => {
+  const defaultCountryCode = getCountryCode(value, inputCountryCode ?? DEFAULT_COUNTRY);
+
+  const [selectedCountry, setSelectedCountry] = useState(defaultCountryCode);
+
+  const handleSelectCountry = (countryCode) => {
+    if (countryCode === selectedCountry) return;
+    setSelectedCountry(countryCode);
+    onChange('');
+  };
+
+  return (
+    <PhoneNumberInput
+      ref={ref}
+      country={selectedCountry}
+      inputComponent={CustomInput}
+      value={value}
+      onChange={(newValue) => onChange(newValue ?? '')}
+      placeholder={placeholder ?? 'Enter phone number'}
+      InputProps={
+        disableSelect
+          ? undefined
+          : {
+              startAdornment: (
+                <InputAdornment position="start" sx={{ ml: 1 }}>
+                  <CountryListPopover countryCode={selectedCountry} onClickCountry={handleSelectCountry} />
+                </InputAdornment>
+              ),
+            }
+      }
+      {...other}
+    />
+  );
+});
+
+// ----------------------------------------------------------------------
+
+const CustomInput = forwardRef(({ ...props }, ref) => <TextField inputRef={ref} {...props} />);

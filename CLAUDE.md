@@ -1,0 +1,73 @@
+# StaffAssure Admin Panel
+
+Staffing and scheduling platform for assisted living (AL) and memory care (MC) facilities. Formerly "AL_MC"; always use StaffAssure, read from `APP` in `src/constants/app.js`.
+
+## Roles
+
+| Role | Scope | Status |
+| --- | --- | --- |
+| Super Admin | Creates facilities and invites their accounts | Built |
+| Facility Admin | Runs one facility end to end | Planned |
+| Facility Director | Schedule, requests and overtime decisions | Planned |
+| Facility Supervisor | Day-to-day schedule, limited permissions | Planned |
+
+Roadmap: `docs/PLAN.md`.
+
+## Commands
+
+```bash
+npm run dev      # http://localhost:3030
+npm run build
+npm run lint
+```
+
+Use npm. There is no automated test suite yet.
+
+## Stack
+
+Vite, React 18, JavaScript, MUI 5 (Minimal UI kit), Redux Toolkit with RTK Query, react-hook-form with zod, react-router 6, ApexCharts, dayjs. Import with the `src/` alias.
+
+## Structure
+
+- `src/constants`: app details, roles, facility and dashboard options
+- `src/pages`: thin route files, `PageMeta` plus one view
+- `src/sections/<role>/<feature>`: views and feature components
+- `src/sections/profile`: profile, shared by every role
+- `src/components`: reusable UI
+- `src/store/api`: RTK Query endpoints injected into `base-api.js`
+- `src/store/mock`: in-browser mock backend
+- `src/routes`: `paths.js` and one section file per role
+
+The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are mounted only in development. Use them as reference; don't build features there.
+
+## Conventions
+
+- Clean, small components. Comment only what the code can't say.
+- Anything used more than once becomes a reusable component. Check these first: `PageHeader`, `DataTable`, `StatCardGrid`, `ChartCard`, `SegmentedControl`, `RadialGauge`, `AnimateNumber`, `AnimatedBar`, `IconTile`, `InitialsAvatar`, `CoverageMeter`, `StatusLabel`, `InfoRow`, `ListItemRow`, `ErrorContent`, `RefreshButton`, `Field.*`.
+- Every page uses `PageHeader` with `onRefresh` and `isRefreshing`, which puts the animated refresh icon beside the title.
+- List tables use `useDataTable` with `defaultDense: true` and keep rows to one line.
+- Never hardcode paths, roles, statuses or the product name. Use `paths` and `src/constants`.
+- Anything clickable shows a pointer cursor. `global.css` covers standard elements; add `cursor: 'pointer'` to custom ones.
+- Phones navigate with the bottom bar (`src/layouts/dashboard/nav-bottom.jsx`), built from the role's nav config (give each item a `barIcon`); past five pages the last slot becomes More.
+- Phones (below `sm`) get compact sizes from `src/theme/core/components/mobile.js` and `typography.js`. Tables become lists there: pass `renderListItem` with a `ListItemRow`. Never put phone sizes in rules that reach `sm` and up.
+- Phone numbers use `Field.Phone` (country picker), are stored in E.164 format and displayed with `formatPhone`.
+- Every screen must work on mobile and in dark mode. Take colours from the theme: charts use `primary`; red, amber and green are for status only.
+- Animate with framer-motion's `m.*` and respect reduced motion.
+- The prototype (`AL_MC_Final_Prototype.html`) defines features and business rules, not visual design.
+
+## Data and auth
+
+There is no backend yet. `VITE_USE_MOCK_API=true` in `.env.development` serves mock data, stored in localStorage under `staffassure-mock-db`; delete that key to reset. To use a real API, set `VITE_USE_MOCK_API=false` and `VITE_BASE_URL`.
+
+- Endpoints: `src/store/apiRoutes.js`. Request and response shapes: `src/store/mock/mock-handlers.js`.
+- Success is `{ data, meta? }`. Errors are `{ message, errors: { field: message } }`.
+- Development login: `superadmin@staffassure.com` / `Admin@123`, prefilled through `VITE_LOGIN_*`. Never set those for production; they ship in the bundle.
+- `demoCode` in the forgot-password response shows the verification code on screen. Only the mock may return it. A real API must never do so, because anyone could then reset any account.
+
+## Business rules
+
+- Each facility needs a Facility Admin; Director and Supervisor are optional. Emails within a facility are distinct, and facility names are unique.
+- A facility is active once its admin accepts, awaiting admin before that, and inactive when deactivated.
+- Care type, shifts and floors lock once a facility has staff.
+- Changing an account's email replaces it with a new pending invitation.
+- Operations and dashboard coverage include active facilities only.

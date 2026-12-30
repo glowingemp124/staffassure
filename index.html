@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#0C1F4F" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // iOS zooms into inputs under 16px. This stops that without disabling pinch zoom, which iOS always allows.
+      if (/iPhone|iPod/.test(navigator.userAgent)) document.querySelector('meta[name="viewport"]').content += ', maximum-scale=1';
+    </script>
+    <title>%APP_NAME%</title>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
