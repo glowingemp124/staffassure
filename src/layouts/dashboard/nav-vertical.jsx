@@ -7,19 +7,22 @@ import { Logo } from 'src/components/logo';
 import { Scrollbar } from 'src/components/scrollbar';
 import { NavSectionMini, NavSectionVertical } from 'src/components/nav-section';
 
+import { useHomePath } from 'src/auth/hooks';
+
 import { NavUpgrade } from '../components/nav-upgrade';
 import { NavToggleButton } from '../components/nav-toggle-button';
 
 // ----------------------------------------------------------------------
 
 export function NavVertical({ sx, data, slots, isNavMini, layoutQuery, onToggleNav, ...other }) {
+  const homePath = useHomePath();
   const theme = useTheme();
 
   const renderNavVertical = (
     <>
       {slots?.topArea ?? (
         <Box sx={{ pl: 3.5, pt: 2, pb: 2 }}>
-          <Logo />
+          <Logo href={homePath} />
         </Box>
       )}
 
@@ -35,7 +38,7 @@ export function NavVertical({ sx, data, slots, isNavMini, layoutQuery, onToggleN
     <>
       {slots?.topArea ?? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 2.5 }}>
-          <Logo isSingle />
+          <Logo isSingle href={homePath} />
         </Box>
       )}
 

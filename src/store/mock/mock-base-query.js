@@ -1,6 +1,7 @@
 import { selectUser } from '../slices/userSlice';
-import { MOCK_SUPER_ADMIN } from './mock-user';
-import { mockRoutes, MockApiError, runMockHandler } from './mock-handlers';
+import { getSession } from './mock-session';
+import { MockApiError } from './mock-error';
+import { mockRoutes, runMockHandler } from './mock-handlers';
 
 const LATENCY_MS = 450;
 
@@ -24,12 +25,13 @@ export const mockBaseQuery = async (args, { getState }) => {
 
   if (!route) return toError(404, `No mock handler for ${method} ${url}`);
 
-  if (!route.isPublic && selectUser(getState())?.token !== MOCK_SUPER_ADMIN.token) {
-    return toError(401, 'Your session has expired. Please sign in again.');
-  }
+  const session = getSession(selectUser(getState())?.token);
+
+  if (!route.isPublic && !session) return toError(401, 'Your session has expired. Please sign in again.');
+  if (route.role && route.role !== session.role) return toError(403, 'You don’t have access to this');
 
   try {
-    return { data: await runMockHandler(route, { body, query, params: url.match(route.pattern).slice(1) }) };
+    return { data: await runMockHandler(route, { body, query, params: url.match(route.pattern).slice(1), session }) };
   } catch (error) {
     if (error instanceof MockApiError) return toError(error.status, error.message, error.errors);
     throw error;

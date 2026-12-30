@@ -7,20 +7,18 @@ import { ROLES, ROLE_LABELS, FACILITY_ROLES } from 'src/constants/roles';
 import { FACILITY_STATUS, INVITATION_STATUS } from 'src/constants/facility';
 
 import { API_ROUTES } from '../apiRoutes';
-import { MOCK_RESET_TOKEN, MOCK_SUPER_ADMIN, MOCK_VERIFICATION_CODE } from './mock-user';
-import { db, saveDb, emptyWorkload } from './mock-db';
+import { getDrafts } from './mock-schedule';
+import { MockApiError } from './mock-error';
+import { db, saveDb, createAccount } from './mock-db';
+import { listResponse, countByStatus } from './mock-list';
+import { facilityAdminRoutes } from './mock-facility-handlers';
+import { getWorkload, createEmptyWorkforce } from './mock-workforce';
+import { MOCK_RESET_TOKEN, MOCK_VERIFICATION_CODE } from './mock-user';
+import { signIn, getPassword, setPassword, toBasicInfo } from './mock-session';
 import { getShiftBoard, getPeriodReport } from './mock-dashboard';
 import { sumCoverage, getFacilityCoverage } from './mock-coverage';
 
 const ROUTES = API_ROUTES.SUPER_ADMIN;
-
-export class MockApiError extends Error {
-  constructor(status, message, errors) {
-    super(message);
-    this.status = status;
-    this.errors = errors;
-  }
-}
 
 const getStatus = ({ isActive, accounts }) => {
   if (!isActive) return FACILITY_STATUS.INACTIVE;
@@ -28,10 +26,10 @@ const getStatus = ({ isActive, accounts }) => {
   return admin?.status === INVITATION_STATUS.ACCEPTED ? FACILITY_STATUS.ACTIVE : FACILITY_STATUS.AWAITING_ADMIN;
 };
 
-const toFacility = ({ workload, ...facility }) => ({
+const toFacility = ({ staff, teams, assignments, requests, timesheets, activity, scheduleSeed, sampledOn, alerts, layout, permissions, ...facility }) => ({
   ...facility,
   status: getStatus(facility),
-  staffCount: workload.activeEmployees,
+  staffCount: staff.length,
 });
 
 const toInvitation = (facility, account) => ({
@@ -44,19 +42,6 @@ const toInvitation = (facility, account) => ({
 const getInvitations = () => db.facilities.flatMap((facility) => facility.accounts.map((account) => toInvitation(facility, account)));
 
 const countPendingInvitations = () => getInvitations().filter((invitation) => invitation.status === INVITATION_STATUS.PENDING).length;
-
-const countByStatus = (items) => items.reduce((counts, { status }) => ({ ...counts, [status]: (counts[status] ?? 0) + 1 }), {});
-
-const listResponse = (items, { page = 1, limit = 10, keyword = '', status }, searchKeys) => {
-  const term = keyword.trim().toLowerCase();
-  const matches = items.filter((item) => searchKeys.some((key) => String(item[key]).toLowerCase().includes(term)));
-  const filtered = status ? matches.filter((item) => item.status === status) : matches;
-
-  return {
-    data: filtered.slice((page - 1) * limit, page * limit),
-    meta: { totalRecords: filtered.length, page, limit, counts: countByStatus(matches) },
-  };
-};
 
 const findFacility = (id) => {
   const facility = db.facilities.find((item) => item._id === id);
@@ -84,15 +69,10 @@ const assertUniqueName = (name, ignoredId) => {
 const mergeAccounts = (accounts, current = []) =>
   accounts.map(({ role, name, email }) => {
     const existing = current.find((account) => account.role === role && account.email === email);
-    return existing ? { ...existing, name } : { _id: uuidv4(), role, name, email, status: INVITATION_STATUS.PENDING, lastSentAt: dayjs().toISOString(), resendCount: 0 };
+    return existing ? { ...existing, name } : createAccount({ role, name, email });
   });
 
-const login = ({ body }) => {
-  if (body.email !== db.admin.email || body.password !== db.password) {
-    throw new MockApiError(401, 'Incorrect email or password');
-  }
-  return { data: { ...MOCK_SUPER_ADMIN, basicInfo: db.admin } };
-};
+const login = ({ body }) => ({ data: signIn(body) });
 
 const forgotPassword = () => ({ message: 'If an account exists, a code has been sent', demoCode: MOCK_VERIFICATION_CODE });
 
@@ -100,20 +80,21 @@ const verifyCode = ({ body }) => {
   if (body.code !== MOCK_VERIFICATION_CODE) {
     throw new MockApiError(400, 'This code is incorrect or has expired');
   }
-  return { data: { resetToken: MOCK_RESET_TOKEN } };
+  return { data: { resetToken: `${MOCK_RESET_TOKEN}:${body.email}` } };
 };
 
 const resetPassword = ({ body }) => {
-  if (body.resetToken !== MOCK_RESET_TOKEN) {
+  const [token, email] = (body.resetToken ?? '').split(':');
+  if (token !== MOCK_RESET_TOKEN || !email) {
     throw new MockApiError(400, 'This reset request has expired. Please start again.');
   }
-  db.password = body.password;
+  setPassword(email, body.password);
   return { message: 'Password updated' };
 };
 
-const updateProfile = ({ body: { name, phone } }) => {
-  db.admin = { ...db.admin, name, phone };
-  return { data: db.admin };
+const saveProfile = ({ user }, changes) => {
+  Object.assign(user, changes);
+  return { data: toBasicInfo(user) };
 };
 
 const readAsDataUrl = (file) =>
@@ -124,35 +105,25 @@ const readAsDataUrl = (file) =>
     reader.readAsDataURL(file);
   });
 
-const uploadProfilePhoto = async ({ body }) => {
-  db.admin = { ...db.admin, photoURL: await readAsDataUrl(body.get('photo')) };
-  return { data: db.admin };
-};
-
-const removeProfilePhoto = () => {
-  db.admin = { ...db.admin, photoURL: '' };
-  return { data: db.admin };
-};
-
-const changePassword = ({ body: { currentPassword, newPassword } }) => {
-  if (currentPassword !== db.password) {
+const changePassword = ({ body: { currentPassword, newPassword }, session: { user } }) => {
+  if (currentPassword !== getPassword(user.email)) {
     const message = 'Your current password is incorrect';
     throw new MockApiError(400, message, { currentPassword: message });
   }
-  db.password = newPassword;
+  setPassword(user.email, newPassword);
   return { message: 'Password updated' };
 };
 
 const createFacility = ({ body }) => {
   assertUniqueName(body.name);
   const facility = {
+    ...createEmptyWorkforce(body),
     ...body,
     _id: uuidv4(),
     isActive: true,
     createdAt: dayjs().toISOString(),
     floors: getSupportedFloors(body),
     accounts: mergeAccounts(body.accounts),
-    workload: emptyWorkload,
   };
   db.facilities.unshift(facility);
   logActivity(facility, `Created facility and sent ${pluralize(facility.accounts.length, 'invitation')}`);
@@ -163,7 +134,7 @@ const updateFacility = ({ body, params: [id] }) => {
   const facility = findFacility(id);
   assertUniqueName(body.name, id);
 
-  const isLocked = facility.workload.activeEmployees > 0;
+  const isLocked = facility.staff.length > 0;
   const { ptoCountsTowardLimit, prnEligibleForPto } = body.staffing;
   const structure = isLocked
     ? { careType: facility.careType, floors: facility.floors, staffing: { ...facility.staffing, ptoCountsTowardLimit, prnEligibleForPto } }
@@ -213,9 +184,11 @@ const getStats = () => {
 const getDashboard = ({ query: { date, period } }) => {
   const facilities = db.facilities.map(toFacility);
   const invitations = getInvitations();
-  const active = db.facilities.filter((facility) => getStatus(facility) === FACILITY_STATUS.ACTIVE).map((facility) => ({ facility, today: getFacilityCoverage(facility, date) }));
+  const active = db.facilities
+    .filter((facility) => getStatus(facility) === FACILITY_STATUS.ACTIVE)
+    .map((facility) => ({ facility, workload: getWorkload(facility), today: getFacilityCoverage(facility, date) }));
 
-  const sumWorkload = (key) => active.reduce((total, { facility }) => total + facility.workload[key], 0);
+  const sumWorkload = (key) => active.reduce((total, { workload }) => total + workload[key], 0);
 
   return {
     data: {
@@ -237,7 +210,7 @@ const getDashboard = ({ query: { date, period } }) => {
           _id: facility._id,
           name: facility.name,
           careType: facility.careType,
-          staffCount: facility.workload.activeEmployees,
+          staffCount: facility.staff.length,
           isScheduled: today.isScheduled,
           coverage: today.coverage,
         })),
@@ -262,7 +235,7 @@ const getOperations = ({ query: { date } }) => {
     .filter((facility) => getStatus(facility) === FACILITY_STATUS.ACTIVE)
     .map((facility) => {
       const { isScheduled, coverage } = getFacilityCoverage(facility, date);
-      const { pendingRequests, pendingOvertime } = facility.workload;
+      const { pendingRequests, pendingOvertime } = getWorkload(facility);
       return { _id: facility._id, name: facility.name, careType: facility.careType, isScheduled, coverage, pendingRequests, pendingOvertime };
     });
 
@@ -289,21 +262,26 @@ const getFacilityOperations = ({ query: { date }, params: [id] }) => {
   if (getStatus(facility) !== FACILITY_STATUS.ACTIVE) {
     throw new MockApiError(409, 'Operations are available once the facility is active');
   }
-  return { data: { date, facility: toFacility(facility), workload: facility.workload, ...getFacilityCoverage(facility, date) } };
+  return {
+    data: { date, facility: toFacility(facility), workload: { ...getWorkload(facility), draftShifts: getDrafts(facility).length }, ...getFacilityCoverage(facility, date) },
+  };
 };
 
 const ID = ':id';
 
-export const mockRoutes = [
+const accountRoutes = [
   { method: 'POST', path: API_ROUTES.AUTH.LOGIN, handler: login, isPublic: true },
   { method: 'POST', path: API_ROUTES.AUTH.FORGOT_PASSWORD, handler: forgotPassword, isPublic: true },
   { method: 'POST', path: API_ROUTES.AUTH.VERIFY_CODE, handler: verifyCode, isPublic: true },
   { method: 'POST', path: API_ROUTES.AUTH.RESET_PASSWORD, handler: resetPassword, isPublic: true },
-  { method: 'GET', path: API_ROUTES.AUTH.PROFILE, handler: () => ({ data: db.admin }) },
-  { method: 'PATCH', path: API_ROUTES.AUTH.PROFILE, handler: updateProfile },
-  { method: 'POST', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: uploadProfilePhoto },
-  { method: 'DELETE', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: removeProfilePhoto },
+  { method: 'GET', path: API_ROUTES.AUTH.PROFILE, handler: ({ session }) => ({ data: toBasicInfo(session.user) }) },
+  { method: 'PATCH', path: API_ROUTES.AUTH.PROFILE, handler: ({ body: { name, phone }, session }) => saveProfile(session, { name, phone }) },
+  { method: 'POST', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: async ({ body, session }) => saveProfile(session, { photoURL: await readAsDataUrl(body.get('photo')) }) },
+  { method: 'DELETE', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: ({ session }) => saveProfile(session, { photoURL: '' }) },
   { method: 'POST', path: API_ROUTES.AUTH.CHANGE_PASSWORD, handler: changePassword },
+];
+
+const superAdminRoutes = [
   { method: 'GET', path: ROUTES.DASHBOARD, handler: getDashboard },
   { method: 'GET', path: ROUTES.FACILITIES, handler: ({ query }) => listResponse(db.facilities.map(toFacility), query, ['name', 'address']) },
   { method: 'POST', path: ROUTES.FACILITIES, handler: createFacility },
@@ -316,6 +294,12 @@ export const mockRoutes = [
   { method: 'GET', path: ROUTES.OPERATIONS, handler: getOperations },
   { method: 'GET', path: ROUTES.OPERATIONS_BY_FACILITY(ID), handler: getFacilityOperations },
   { method: 'GET', path: ROUTES.ACTIVITY, handler: ({ query }) => listResponse(db.activity, query, ['message', 'facilityName', 'actor']) },
+];
+
+export const mockRoutes = [
+  ...accountRoutes,
+  ...superAdminRoutes.map((route) => ({ ...route, role: ROLES.SUPER_ADMIN })),
+  ...facilityAdminRoutes.map((route) => ({ ...route, role: ROLES.FACILITY_ADMIN })),
 ];
 
 export const runMockHandler = async (route, request) => {

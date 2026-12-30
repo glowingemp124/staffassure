@@ -10,10 +10,12 @@ const MOCK_TITLE = _postTitles[2];
 
 const ROOTS = {
   AUTH: '/auth',
+  ADMIN: '/admin',
   AUTH_DEMO: '/auth-demo',
   DASHBOARD: '/dashboard',
   ADMIN_DASHBOARD: '/admin-dashboard',
   SUPER_ADMIN_DASHBOARD: '/super-admin-dashboard',
+  FACILITY_ADMIN_DASHBOARD: '/facility-admin-dashboard',
 };
 
 // ----------------------------------------------------------------------
@@ -57,11 +59,17 @@ export const paths = {
       resetPassword: `${ROOTS.AUTH}/amplify/reset-password`,
     },
     jwt: {
-      signIn: `${ROOTS.AUTH}/sign-in`,
-      signUp: `${ROOTS.AUTH}/sign-up`,
-      forgetPassword: `${ROOTS.AUTH}/forget-password`,
-      verifyPassword: `${ROOTS.AUTH}/verify-password`,
-      resetPassword: `${ROOTS.AUTH}/reset-password`,
+      signIn: '/sign-in',
+      forgetPassword: '/forget-password',
+      verifyPassword: '/verify-password',
+      resetPassword: '/reset-password',
+    },
+    admin: {
+      root: ROOTS.ADMIN,
+      signIn: `${ROOTS.ADMIN}/sign-in`,
+      forgetPassword: `${ROOTS.ADMIN}/forget-password`,
+      verifyPassword: `${ROOTS.ADMIN}/verify-password`,
+      resetPassword: `${ROOTS.ADMIN}/reset-password`,
     },
     firebase: {
       signIn: `${ROOTS.AUTH}/firebase/sign-in`,
@@ -111,6 +119,30 @@ export const paths = {
     invitations: `${ROOTS.SUPER_ADMIN_DASHBOARD}/invitations`,
     activity: `${ROOTS.SUPER_ADMIN_DASHBOARD}/activity`,
     profile: `${ROOTS.SUPER_ADMIN_DASHBOARD}/profile`,
+  },
+  facilityAdmin: {
+    root: ROOTS.FACILITY_ADMIN_DASHBOARD,
+    schedule: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/schedule`,
+    requests: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/requests`,
+    coverage: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/coverage`,
+    overtime: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/overtime`,
+    onboarding: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/onboarding`,
+    availability: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/availability`,
+    credentials: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/credentials`,
+    alerts: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/backup-alerts`,
+    employeeApp: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/mobile-preview`,
+    attendance: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/attendance`,
+    settings: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/settings`,
+    permissions: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/permissions`,
+    shiftLengths: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools/shift-lengths`,
+    workforceTools: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/workforce-tools`,
+    staff: {
+      root: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/staff`,
+      details: (id) => `${ROOTS.FACILITY_ADMIN_DASHBOARD}/staff/${id}`,
+    },
+    timesheets: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/timesheets`,
+    activity: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/activity`,
+    profile: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/profile`,
   },
   // DASHBOARD
   dashboard: {

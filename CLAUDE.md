@@ -7,7 +7,7 @@ Staffing and scheduling platform for assisted living (AL) and memory care (MC) f
 | Role | Scope | Status |
 | --- | --- | --- |
 | Super Admin | Creates facilities and invites their accounts | Built |
-| Facility Admin | Runs one facility end to end | Planned |
+| Facility Admin | Runs one facility end to end | Built |
 | Facility Director | Schedule, requests and overtime decisions | Planned |
 | Facility Supervisor | Day-to-day schedule, limited permissions | Planned |
 
@@ -33,9 +33,11 @@ Vite, React 18, JavaScript, MUI 5 (Minimal UI kit), Redux Toolkit with RTK Query
 - `src/pages`: thin route files, `PageMeta` plus one view
 - `src/sections/<role>/<feature>`: views and feature components
 - `src/sections/profile`: profile, shared by every role
+- `src/sections/dashboard`: dashboard cards shared by every role
+- `src/sections/landing`, `src/layouts/landing`: public landing page at `/`
 - `src/components`: reusable UI
 - `src/store/api`: RTK Query endpoints injected into `base-api.js`
-- `src/store/mock`: in-browser mock backend
+- `src/store/mock`: in-browser mock backend; its sample data lives in `src/store/mock/data`
 - `src/routes`: `paths.js` and one section file per role
 
 The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are mounted only in development. Use them as reference; don't build features there.
@@ -46,10 +48,13 @@ The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are 
 - Anything used more than once becomes a reusable component. Check these first: `PageHeader`, `DataTable`, `StatCardGrid`, `ChartCard`, `SegmentedControl`, `RadialGauge`, `AnimateNumber`, `AnimatedBar`, `IconTile`, `InitialsAvatar`, `CoverageMeter`, `StatusLabel`, `InfoRow`, `ListItemRow`, `ErrorContent`, `RefreshButton`, `Field.*`.
 - Every page uses `PageHeader` with `onRefresh` and `isRefreshing`, which puts the animated refresh icon beside the title.
 - List tables use `useDataTable` with `defaultDense: true` and keep rows to one line.
+- The Super Admin is the product owner. Never mention that role on the landing page or in anything facility teams see. The landing page links to admin sign-in only from its navbar.
 - Never hardcode paths, roles, statuses or the product name. Use `paths` and `src/constants`.
 - Anything clickable shows a pointer cursor. `global.css` covers standard elements; add `cursor: 'pointer'` to custom ones.
 - Phones navigate with the bottom bar (`src/layouts/dashboard/nav-bottom.jsx`), built from the role's nav config (give each item a `barIcon`); past five pages the last slot becomes More.
 - Phones (below `sm`) get compact sizes from `src/theme/core/components/mobile.js` and `typography.js`. Tables become lists there: pass `renderListItem` with a `ListItemRow`. Never put phone sizes in rules that reach `sm` and up.
+- Date and time fields use the MUI pickers, never native `type="date"` or `type="time"` inputs.
+- Sidebar items match the prototype's menu. The Facility Admin's extra tools live under `/workforce-tools` as tabs, opened from the dashboard; don't add them to the sidebar.
 - Phone numbers use `Field.Phone` (country picker), are stored in E.164 format and displayed with `formatPhone`.
 - Every screen must work on mobile and in dark mode. Take colours from the theme: charts use `primary`; red, amber and green are for status only.
 - Animate with framer-motion's `m.*` and respect reduced motion.
@@ -57,11 +62,12 @@ The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are 
 
 ## Data and auth
 
-There is no backend yet. `VITE_USE_MOCK_API=true` in `.env.development` and `.env.production` (used by Vercel) serves mock data, stored in localStorage under `staffassure-mock-db`; delete that key to reset. To use a real API, set `VITE_USE_MOCK_API=false` and `VITE_BASE_URL`.
+There is no backend yet, and none should be built: screens use mock data only. `VITE_USE_MOCK_API=true` in `.env.development` and `.env.production` (used by Vercel) serves mock data, stored in localStorage under `staffassure-mock-db`; delete that key to reset. To use a real API, set `VITE_USE_MOCK_API=false` and `VITE_BASE_URL`.
 
 - Endpoints: `src/store/apiRoutes.js`. Request and response shapes: `src/store/mock/mock-handlers.js`.
 - Success is `{ data, meta? }`. Errors are `{ message, errors: { field: message } }`.
-- Development login: `superadmin@staffassure.com` / `Admin@123`, prefilled through `VITE_LOGIN_*`. Never set those for production; they ship in the bundle.
+- Facility teams sign in at `/sign-in`, Super Admins at `/admin/sign-in`; each rejects the other's accounts. Reset pages follow the same split. Inside auth pages take paths from `useAuthPortal`, never from `paths.auth` directly.
+- Development logins, password `Admin@123`: `superadmin@staffassure.com` (Super Admin), `dana@willow.example` (Facility Admin). Prefilled through `VITE_LOGIN_*` and `VITE_FACILITY_LOGIN_*`. Never set those for production; they ship in the bundle.
 - `demoCode` in the forgot-password response shows the verification code on screen. Only the mock may return it. A real API must never do so, because anyone could then reset any account.
 
 ## Business rules
@@ -71,3 +77,10 @@ There is no backend yet. `VITE_USE_MOCK_API=true` in `.env.development` and `.en
 - Care type, shifts and floors lock once a facility has staff.
 - Changing an account's email replaces it with a new pending invitation.
 - Operations and dashboard coverage include active facilities only.
+- An employee can take a shift only if qualified, allowed in that unit, holding a valid credential, free that day and not on approved time off.
+- Going over 40 hours in a week creates an overtime request. Only the Director decides it; the Facility Admin publishes it once approved.
+- Schedule changes are drafts until published, except call-outs and removals, which open the position at once. Past shifts are read-only.
+- Approving a pickup or swap creates drafts; approving time off opens the shift.
+- A call-out or approved time off alerts the backup pool first, then everyone else who qualifies. Filling the shift closes its alerts.
+- Invited employees can't be scheduled until they accept. Shifts marked unavailable block assignment.
+- Shift lengths must total 24 hours. A floor with assignments or records can't be deleted.

@@ -6,6 +6,8 @@ import { paths } from 'src/routes/paths';
 
 import { selectUser } from 'src/store/slices/userSlice';
 
+import { getSignInPath } from '../utils';
+
 export function ProtectedRoute({ children, allowedRoles }) {
   const user = useSelector(selectUser);
   const location = useLocation();
@@ -14,7 +16,7 @@ export function ProtectedRoute({ children, allowedRoles }) {
   if (!user) {
     // Signing out always leads back to the dashboard; only a link opened while signed out is remembered.
     const state = wasSignedIn.current ? null : { from: `${location.pathname}${location.search}` };
-    return <Navigate to={paths.auth.jwt.signIn} replace state={state} />;
+    return <Navigate to={getSignInPath(allowedRoles)} replace state={state} />;
   }
 
   if (!allowedRoles.includes(user.role)) {

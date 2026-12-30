@@ -5,10 +5,7 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import ListItemButton from '@mui/material/ListItemButton';
 
-import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
-
-import { FACILITY_STATUS } from 'src/constants/facility';
 
 import { Iconify } from 'src/components/iconify';
 import { AnimateNumber } from 'src/components/animate';
@@ -16,24 +13,12 @@ import { EmptyContent } from 'src/components/empty-content';
 
 import { IconTile } from 'src/components/icon-tile';
 
-const { operations, facilities } = paths.superAdmin;
-
-const getItems = ({ today, workload, facilities: { byStatus } }) =>
-  [
-    { label: 'Unfilled positions today', value: today.open, icon: 'solar:user-cross-bold-duotone', href: operations.root },
-    { label: 'Call-outs today', value: today.callOuts, icon: 'solar:phone-calling-bold-duotone', href: operations.root },
-    { label: 'Pending staff requests', value: workload.pendingRequests, icon: 'solar:inbox-bold-duotone', href: operations.root },
-    { label: 'Overtime to approve', value: workload.pendingOvertime, icon: 'solar:clock-circle-bold-duotone', href: operations.root },
-    { label: 'Timesheets to review', value: workload.timesheetsAwaitingReview, icon: 'solar:document-text-bold-duotone', href: operations.root },
-    { label: 'Facilities awaiting admin', value: byStatus[FACILITY_STATUS.AWAITING_ADMIN] ?? 0, icon: 'solar:buildings-2-bold-duotone', href: facilities.root },
-  ].filter(({ value }) => value);
-
-export function AttentionCard({ data, isLoading }) {
-  const items = data ? getItems(data) : [];
+export function AttentionCard({ items: allItems = [], subheader, isLoading }) {
+  const items = allItems.filter(({ value }) => value);
 
   return (
     <Card>
-      <CardHeader title="Needs attention" subheader="Open items across active facilities" />
+      <CardHeader title="Needs attention" subheader={subheader} />
       <Box sx={{ p: { xs: 0.75, sm: 1.5 } }}>
         {isLoading && <Skeleton variant="rounded" height={320} />}
         {!isLoading && !items.length && <EmptyContent title="All clear" description="Nothing needs your attention right now." sx={{ py: 8 }} />}

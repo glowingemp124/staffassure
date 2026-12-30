@@ -3,12 +3,13 @@ import { Navigate, useLocation } from 'react-router-dom';
 
 import Button from '@mui/material/Button';
 
-import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { useResetPasswordMutation } from 'src/store/api/auth-api';
 
 import { Field } from 'src/components/hook-form';
+
+import { useAuthPortal } from 'src/auth/hooks';
 
 import { AuthForm } from './auth-form';
 import { AuthFormHead } from './auth-form-head';
@@ -16,19 +17,20 @@ import { BackToSignIn } from './back-to-sign-in';
 import { ResetPasswordSchema, PASSWORD_MIN_LENGTH } from './auth-schemas';
 
 export function JwtResetPasswordView() {
+  const portal = useAuthPortal();
   const resetToken = useLocation().state?.resetToken;
   const [resetPassword] = useResetPasswordMutation();
   const [isComplete, setIsComplete] = useState(false);
 
   if (!resetToken) {
-    return <Navigate to={paths.auth.jwt.forgetPassword} replace />;
+    return <Navigate to={portal.paths.forgetPassword} replace />;
   }
 
   if (isComplete) {
     return (
       <>
         <AuthFormHead icon="solar:check-circle-bold-duotone" title="Password updated" description="You can now sign in with your new password." />
-        <Button fullWidth component={RouterLink} href={paths.auth.jwt.signIn} state={{ isPasswordReset: true }} replace color="primary" size="large" variant="contained">
+        <Button fullWidth component={RouterLink} href={portal.paths.signIn} state={{ isPasswordReset: true }} replace color="primary" size="large" variant="contained">
           Sign in
         </Button>
       </>

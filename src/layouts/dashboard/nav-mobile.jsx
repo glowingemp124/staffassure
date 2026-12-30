@@ -9,11 +9,14 @@ import { Logo } from 'src/components/logo';
 import { Scrollbar } from 'src/components/scrollbar';
 import { NavSectionVertical } from 'src/components/nav-section';
 
+import { useHomePath } from 'src/auth/hooks';
+
 import { NavUpgrade } from '../components/nav-upgrade';
 
 // ----------------------------------------------------------------------
 
 export function NavMobile({ data, open, onClose, slots, sx, ...other }) {
+  const homePath = useHomePath();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export function NavMobile({ data, open, onClose, slots, sx, ...other }) {
     >
       {slots?.topArea ?? (
         <Box sx={{ pl: 3.5, pt: 2.5, pb: 1 }}>
-          <Logo />
+          <Logo href={homePath} />
         </Box>
       )}
 

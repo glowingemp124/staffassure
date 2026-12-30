@@ -8,6 +8,8 @@ import { RouterLink } from 'src/routes/components';
 
 import { Logo } from 'src/components/logo';
 
+import { useHomePath } from 'src/auth/hooks';
+
 import { HeaderSection } from './header-section';
 import { Searchbar } from '../components/searchbar';
 import { ThemeToggle } from '../components/theme-toggle';
@@ -74,6 +76,7 @@ export function HeaderBase({
 
   ...other
 }) {
+  const homePath = useHomePath();
   const theme = useTheme();
 
   return (
@@ -101,7 +104,7 @@ export function HeaderBase({
             )}
 
             {/* -- Logo -- */}
-            <Logo data-slot="logo" />
+            <Logo data-slot="logo" href={homePath} />
 
             {/* -- Divider -- */}
             <StyledDivider data-slot="divider" />

@@ -4,7 +4,10 @@ import { ROLES } from 'src/constants/roles';
 
 const ROLE_HOME = {
   [ROLES.SUPER_ADMIN]: paths.superAdmin.root,
+  [ROLES.FACILITY_ADMIN]: paths.facilityAdmin.root,
 };
+
+export const getSignInPath = (roles) => (roles.includes(ROLES.SUPER_ADMIN) ? paths.auth.admin.signIn : paths.auth.jwt.signIn);
 
 export const getRoleHome = (role) => ROLE_HOME[role] ?? paths.page403;
 

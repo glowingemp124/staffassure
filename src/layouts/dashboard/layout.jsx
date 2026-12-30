@@ -78,6 +78,7 @@ export function DashboardLayout({ sx, children, data }) {
                   This is an info Alert.
                 </Alert>
               ),
+              rightAreaStart: data?.headerActions,
               bottomArea: isNavHorizontal ? <NavHorizontal data={navData} layoutQuery={layoutQuery} cssVars={navColorVars.section} /> : null,
             }}
             slotProps={{

@@ -4,8 +4,6 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 
-import { paths } from 'src/routes/paths';
-
 import { stylesMode } from 'src/theme/styles';
 
 import { handleApiError } from 'src/utils/errorHandler';
@@ -14,6 +12,8 @@ import { useVerifyCodeMutation, useForgotPasswordMutation } from 'src/store/api/
 
 import { toast } from 'src/components/snackbar';
 import { Field } from 'src/components/hook-form';
+
+import { useAuthPortal } from 'src/auth/hooks';
 
 import { DemoCode } from './demo-code';
 import { AuthForm } from './auth-form';
@@ -24,6 +24,7 @@ import { VerifyCodeSchema, VERIFICATION_CODE_LENGTH } from './auth-schemas';
 const RESEND_DELAY_SECONDS = 30;
 
 export function JwtVerifyPasswordView() {
+  const portal = useAuthPortal();
   const navigate = useNavigate();
   const { state } = useLocation();
   const email = state?.email;
@@ -39,12 +40,12 @@ export function JwtVerifyPasswordView() {
   }, [secondsLeft]);
 
   if (!email) {
-    return <Navigate to={paths.auth.jwt.forgetPassword} replace />;
+    return <Navigate to={portal.paths.forgetPassword} replace />;
   }
 
   const handleVerify = async ({ code }) => {
     const { resetToken } = await verifyCode({ email, code }).unwrap();
-    navigate(paths.auth.jwt.resetPassword, { replace: true, state: { resetToken } });
+    navigate(portal.paths.resetPassword, { replace: true, state: { resetToken } });
   };
 
   const handleResend = async () => {

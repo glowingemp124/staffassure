@@ -8,7 +8,6 @@ import Skeleton from '@mui/material/Skeleton';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 
-import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { Label } from 'src/components/label';
@@ -22,7 +21,7 @@ import { sumShifts, getFillRate, findCurrentShift } from './utils';
 
 const SHIFT_ICONS = ['solar:sun-2-bold-duotone', 'solar:sunset-bold-duotone', 'solar:moon-stars-bold-duotone'];
 
-export function TodayShiftsCard({ shiftBoard, isLoading }) {
+export function TodayShiftsCard({ shiftBoard, subheader, href, isLoading }) {
   const now = useNow();
   const shifts = shiftBoard?.shifts ?? [];
   const current = findCurrentShift(shifts, now);
@@ -57,9 +56,9 @@ export function TodayShiftsCard({ shiftBoard, isLoading }) {
     <Card sx={{ display: 'flex', flexDirection: 'column' }}>
       <CardHeader
         title="Today’s shifts"
-        subheader="Positions filled across active facilities"
+        subheader={subheader}
         action={
-          <Button component={RouterLink} href={paths.superAdmin.operations.root} size="small">
+          <Button component={RouterLink} href={href} size="small">
             View all
           </Button>
         }

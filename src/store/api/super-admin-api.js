@@ -1,24 +1,10 @@
 import { baseApi, API_TAGS } from './base-api';
 import { API_ROUTES } from '../apiRoutes';
+import { toData, toListParams, toListResponse } from './list-utils';
 
 const ROUTES = API_ROUTES.SUPER_ADMIN;
 
 const ALL_TAGS = [API_TAGS.FACILITY, API_TAGS.INVITATION, API_TAGS.OPERATIONS, API_TAGS.ACTIVITY];
-
-const toListParams = ({ page = 0, limit = 10, search, status }) => ({
-  page: page + 1,
-  limit,
-  ...(search && { keyword: search }),
-  ...(status && { status }),
-});
-
-const toListResponse = (response) => ({
-  data: response.data ?? [],
-  meta: response.meta ?? {},
-  total_length: response.meta?.totalRecords ?? 0,
-});
-
-const toData = (response) => response.data;
 
 export const superAdminApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({

@@ -3,38 +3,40 @@ import { useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useSelector } from 'react-redux';
 
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
-import TextField from '@mui/material/TextField';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { pluralize } from 'src/utils/facility';
-import { fPercent } from 'src/utils/format-number';
 
 import { selectUser } from 'src/store/slices/userSlice';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useGetDashboardQuery } from 'src/store/api/super-admin-api';
+import { FACILITY_STATUS } from 'src/constants/facility';
 import { DASHBOARD_PERIOD, DASHBOARD_PERIOD_OPTIONS } from 'src/constants/dashboard';
 
 import { Iconify } from 'src/components/iconify';
 import { PageHeader } from 'src/components/page-header';
 import { ErrorContent } from 'src/components/error-content';
+import { Reveal } from 'src/components/reveal';
 
-import { Reveal } from './reveal';
-import { AttentionCard } from './attention-card';
-import { KpiCard } from './kpi-card';
-import { ChangeLabel } from './change-label';
-import { OnShiftCard } from './on-shift-card';
-import { TodayShiftsCard } from './today-shifts-card';
-import { GapHeatmapCard } from './gap-heatmap-card';
-import { StaffingTrendCard } from './staffing-trend-card';
-import { RecentActivityCard } from './recent-activity-card';
+import {
+  KpiCard,
+  getGreeting,
+  OnShiftCard,
+  PeriodSelect,
+  AttentionCard,
+  DashboardGrid,
+  GapHeatmapCard,
+  TodayShiftsCard,
+  getStaffingKpis,
+  StaffingTrendCard,
+  RecentActivityCard,
+} from 'src/sections/dashboard';
+
 import { FacilityRankingCard } from './facility-ranking-card';
 import { PendingInvitationsCard } from './pending-invitations-card';
-import { getGreeting, getFillRate, getRateChange, getCountChange } from './utils';
 
 const getSummary = ({ today }) => {
   if (!today.total) return 'No shifts are published for today.';
@@ -45,34 +47,16 @@ const getSummary = ({ today }) => {
 
 const WIDE = '@media (min-width: 1400px)';
 
-const getKpis = ({ totals, previousTotals, trend } = {}) => {
-  const scheduled = (trend ?? []).filter(({ total }) => total);
+const { operations, facilities } = paths.superAdmin;
 
-  return [
-    {
-      title: 'Coverage',
-      icon: 'solar:shield-check-bold-duotone',
-      value: totals ? getFillRate(totals) : null,
-      format: fPercent,
-      values: scheduled.map(getFillRate),
-      change: totals && <ChangeLabel change={getRateChange(totals, previousTotals)} unit=" pts" isUpGood steadyBelow={0.5} />,
-    },
-    {
-      title: 'Unfilled',
-      icon: 'solar:user-cross-bold-duotone',
-      value: totals?.open ?? null,
-      values: scheduled.map(({ open, total }) => open / total),
-      change: totals && <ChangeLabel change={getCountChange(totals.open, previousTotals?.open)} />,
-    },
-    {
-      title: 'Call-outs',
-      icon: 'solar:phone-calling-bold-duotone',
-      value: totals?.callOuts ?? null,
-      values: scheduled.map(({ callOuts, total }) => callOuts / total),
-      change: totals && <ChangeLabel change={getCountChange(totals.callOuts, previousTotals?.callOuts)} />,
-    },
-  ];
-};
+const getAttentionItems = ({ today, workload, facilities: { byStatus } }) => [
+  { label: 'Unfilled positions today', value: today.open, icon: 'solar:user-cross-bold-duotone', href: operations.root },
+  { label: 'Call-outs today', value: today.callOuts, icon: 'solar:phone-calling-bold-duotone', href: operations.root },
+  { label: 'Pending staff requests', value: workload.pendingRequests, icon: 'solar:inbox-bold-duotone', href: operations.root },
+  { label: 'Overtime to approve', value: workload.pendingOvertime, icon: 'solar:clock-circle-bold-duotone', href: operations.root },
+  { label: 'Timesheets to review', value: workload.timesheetsAwaitingReview, icon: 'solar:document-text-bold-duotone', href: operations.root },
+  { label: 'Facilities awaiting admin', value: byStatus[FACILITY_STATUS.AWAITING_ADMIN] ?? 0, icon: 'solar:buildings-2-bold-duotone', href: facilities.root },
+];
 
 export function DashboardView() {
   const user = useSelector(selectUser);
@@ -86,19 +70,11 @@ export function DashboardView() {
     if (error) return <ErrorContent error={error} onRetry={refetch} />;
 
     return (
-      <Box
-        sx={{
-          display: 'grid',
-          gap: { xs: 1.5, sm: 3 },
-          transition: 'opacity 0.25s',
-          opacity: isFetching && !isLoading ? 0.6 : 1,
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(12, minmax(0, 1fr))' },
-        }}
-      >
+      <DashboardGrid isUpdating={isFetching && !isLoading}>
         <Reveal sx={{ gridColumn: { md: 'span 6', lg: 'span 3' } }}>
           <OnShiftCard shiftBoard={data?.shiftBoard} isLoading={isLoading} />
         </Reveal>
-        {getKpis(data?.period).map((kpi, index) => (
+        {getStaffingKpis(data?.period).map((kpi, index) => (
           <Reveal key={kpi.title} order={index + 1} sx={{ gridColumn: { md: 'span 6', lg: 'span 3' } }}>
             <KpiCard {...kpi} isLoading={isLoading} />
           </Reveal>
@@ -108,7 +84,7 @@ export function DashboardView() {
           <StaffingTrendCard {...reportProps} />
         </Reveal>
         <Reveal order={3} sx={{ gridColumn: { md: 'span 12', lg: 'span 4' } }}>
-          <TodayShiftsCard shiftBoard={data?.shiftBoard} isLoading={isLoading} />
+          <TodayShiftsCard shiftBoard={data?.shiftBoard} subheader="Positions filled across active facilities" href={operations.root} isLoading={isLoading} />
         </Reveal>
 
         <Reveal sx={{ gridColumn: { md: 'span 12', lg: 'span 7' } }}>
@@ -119,15 +95,15 @@ export function DashboardView() {
         </Reveal>
 
         <Reveal sx={{ gridColumn: { md: 'span 6' }, [WIDE]: { gridColumn: 'span 4' } }}>
-          <AttentionCard data={data} isLoading={isLoading} />
+          <AttentionCard items={data && getAttentionItems(data)} subheader="Open items across active facilities" isLoading={isLoading} />
         </Reveal>
         <Reveal order={1} sx={{ gridColumn: { md: 'span 6' }, [WIDE]: { gridColumn: 'span 4' } }}>
           <PendingInvitationsCard invitations={data?.pendingInvitations} byStatus={data?.invitations.byStatus} isLoading={isLoading} />
         </Reveal>
         <Reveal order={2} sx={{ gridColumn: { md: 'span 12' }, [WIDE]: { gridColumn: 'span 4' } }}>
-          <RecentActivityCard activity={data?.recentActivity} isLoading={isLoading} />
+          <RecentActivityCard subheader="Latest changes on the platform" href={paths.superAdmin.activity} activity={data?.recentActivity} isLoading={isLoading} />
         </Reveal>
-      </Box>
+      </DashboardGrid>
     );
   };
 
@@ -142,20 +118,7 @@ export function DashboardView() {
           isRefreshing={isFetching}
           action={
             <>
-              <TextField
-                select
-                size="small"
-                value={period}
-                onChange={(event) => setPeriod(event.target.value)}
-                SelectProps={{ SelectDisplayProps: { 'aria-label': 'Reporting period' } }}
-                sx={{ minWidth: { xs: 140, sm: 168 }, borderRadius: 1, bgcolor: 'background.paper', flexGrow: { xs: 1, sm: 0 } }}
-              >
-                {DASHBOARD_PERIOD_OPTIONS.map(({ value, label }) => (
-                  <MenuItem key={value} value={value}>
-                    {label}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <PeriodSelect value={period} onChange={setPeriod} />
               <Button component={RouterLink} href={paths.superAdmin.facilities.new} variant="contained" color="primary" startIcon={<Iconify icon="mingcute:add-line" />}>
                 Add facility
               </Button>

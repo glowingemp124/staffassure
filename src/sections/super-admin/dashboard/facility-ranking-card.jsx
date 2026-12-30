@@ -17,7 +17,7 @@ import { FACILITY_STATUS_OPTIONS } from 'src/constants/facility';
 import { Label } from 'src/components/label';
 import { EmptyContent } from 'src/components/empty-content';
 
-import { getFillRate } from './utils';
+import { getFillRate } from 'src/sections/dashboard';
 import { AnimatedBar } from 'src/components/animated-bar';
 import { InitialsAvatar } from 'src/components/initials-avatar';
 

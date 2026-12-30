@@ -8,9 +8,9 @@ const RINGS = [
   { radius: 205, length: 40, duration: -260 },
 ];
 
-export function DialPattern() {
+export function DialPattern({ sx }) {
   return (
-    <Box aria-hidden component="svg" viewBox="-250 -250 500 500" sx={{ right: '-24%', bottom: '-30%', width: '85%', opacity: 0.16, position: 'absolute', pointerEvents: 'none' }}>
+    <Box aria-hidden component="svg" viewBox="-250 -250 500 500" sx={{ right: '-24%', bottom: '-30%', width: '85%', opacity: 0.16, position: 'absolute', pointerEvents: 'none', ...sx }}>
       {RINGS.map(({ radius, length, duration }) => (
         <m.g
           key={radius}

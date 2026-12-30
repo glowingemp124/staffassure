@@ -1,5 +1,7 @@
 import { lazy } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, Navigate } from 'react-router-dom';
+
+import { paths } from 'src/routes/paths';
 
 import { AuthLayout } from 'src/layouts/auth';
 
@@ -10,9 +12,15 @@ const ForgetPasswordPage = lazy(() => import('src/pages/auth/jwt/forget-password
 const VerifyPasswordPage = lazy(() => import('src/pages/auth/jwt/verify-password'));
 const ResetPasswordPage = lazy(() => import('src/pages/auth/jwt/reset-password'));
 
+const authPages = [
+  { path: 'sign-in', element: <SignInPage /> },
+  { path: 'forget-password', element: <ForgetPasswordPage /> },
+  { path: 'verify-password', element: <VerifyPasswordPage /> },
+  { path: 'reset-password', element: <ResetPasswordPage /> },
+];
+
 export const authRoutes = [
   {
-    path: 'auth',
     element: (
       <GuestGuard>
         <AuthLayout>
@@ -20,11 +28,7 @@ export const authRoutes = [
         </AuthLayout>
       </GuestGuard>
     ),
-    children: [
-      { path: 'sign-in', element: <SignInPage /> },
-      { path: 'forget-password', element: <ForgetPasswordPage /> },
-      { path: 'verify-password', element: <VerifyPasswordPage /> },
-      { path: 'reset-password', element: <ResetPasswordPage /> },
-    ],
+    children: [...authPages, { path: 'admin', children: [{ index: true, element: <Navigate to={paths.auth.admin.signIn} replace /> }, ...authPages] }],
   },
+  { path: 'auth/*', element: <Navigate to={paths.auth.jwt.signIn} replace /> },
 ];

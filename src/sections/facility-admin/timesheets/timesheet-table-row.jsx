@@ -1,0 +1,42 @@
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+
+import { formatShiftDate, formatShiftPlace } from 'src/utils/workforce';
+
+import { TIMESHEET_STATUS_OPTIONS } from 'src/constants/workforce';
+
+import { ListItemRow } from 'src/components/list-item-row';
+import { StatusLabel } from 'src/components/status-label';
+import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
+
+export function TimesheetTableRow({ record, onOpen, isListItem }) {
+  const { staffName, shift, scheduledHours, workedHours, exception, status } = record;
+  const worked = workedHours === null ? '—' : `${workedHours}h`;
+  const statusLabel = <StatusLabel status={status} options={TIMESHEET_STATUS_OPTIONS} />;
+  const actions = <GenericTableRowActions actions={[{ key: 'view', icon: 'solar:eye-bold', tooltip: 'Review hours', onClick: onOpen }]} />;
+
+  if (isListItem) {
+    return (
+      <ListItemRow
+        title={staffName}
+        label={statusLabel}
+        description={formatShiftDate(shift)}
+        meta={`${worked} of ${scheduledHours}h${exception ? `, ${exception.toLowerCase()}` : ''}`}
+        actions={actions}
+      />
+    );
+  }
+
+  return (
+    <TableRow hover>
+      <TableCell sx={{ typography: 'subtitle2' }}>{staffName}</TableCell>
+      <TableCell>{formatShiftDate(shift)}</TableCell>
+      <TableCell sx={{ color: 'text.secondary' }}>{formatShiftPlace(shift)}</TableCell>
+      <TableCell>{scheduledHours}h</TableCell>
+      <TableCell>{worked}</TableCell>
+      <TableCell>{exception || '—'}</TableCell>
+      <TableCell>{statusLabel}</TableCell>
+      <TableCell>{actions}</TableCell>
+    </TableRow>
+  );
+}

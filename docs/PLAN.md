@@ -2,6 +2,11 @@
 
 One role is finished before the next begins.
 
+## Public pages (built)
+
+- Landing page at `/` with an interactive schedule example
+- Separate sign-in pages: `/sign-in` for facility teams, `/admin/sign-in` for Super Admins
+
 ## 1. Super Admin (built on mock data)
 
 - Sign in, forgot password, verification code, reset password
@@ -14,13 +19,16 @@ One role is finished before the next begins.
 
 Remaining: add an invitation acceptance page so invited accounts can set a password.
 
-## 2. Facility Admin
+## 2. Facility Admin (built on mock data)
 
-- Facility dashboard and schedule board by floor, shift and week
-- Staff directory, onboarding, credentials and expiry alerts
-- Requests (PTO, swaps), overtime approval, call-outs and backup alerts
-- Timesheets, attendance report and export
-- Settings: shift lengths, supervisor permissions
+- Dashboard: quick tools, open shifts, items needing attention, trends, coverage by date, unit and shift
+- Schedule: assign, call-out, remove, publish, print, copy to the next pay period
+- Coverage: open positions and call-outs across both pay periods, recording a call-out
+- Requests: pickups, time off, swaps. Overtime: director decisions and publishing
+- Staff, timesheets with CSV export
+- Facility settings: units and floors, director, shift times, contact details, time off rules
+- Workforce tools, opened from the dashboard as in the prototype: onboarding, backup alerts, mobile preview, availability, credentials, attendance, supervisor permissions, shift lengths
+- Activity and profile
 
 ## 3. Facility Director
 

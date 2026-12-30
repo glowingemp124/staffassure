@@ -8,6 +8,7 @@ export const API_TAGS = {
   OPERATIONS: 'Operations',
   ACTIVITY: 'Activity',
   PROFILE: 'Profile',
+  WORKFORCE: 'Workforce',
 };
 
 export const baseApi = createApi({

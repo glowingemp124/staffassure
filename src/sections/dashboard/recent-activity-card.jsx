@@ -6,14 +6,13 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import CardContent from '@mui/material/CardContent';
 
-import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { fToNow, fDateTime } from 'src/utils/format-time';
 
 import { EmptyContent } from 'src/components/empty-content';
 
-export function RecentActivityCard({ activity = [], isLoading }) {
+export function RecentActivityCard({ activity = [], subheader, href, isLoading }) {
   const renderEntry = ({ _id, message, facilityName, actor, createdAt }, index) => (
     <Box component="li" key={_id} sx={{ gap: 2, display: 'flex' }}>
       <Box aria-hidden sx={{ pt: 0.75, display: 'flex', alignItems: 'center', flexDirection: 'column' }}>
@@ -21,7 +20,7 @@ export function RecentActivityCard({ activity = [], isLoading }) {
         {index < activity.length - 1 && <Box sx={{ mt: 0.75, width: '2px', flexGrow: 1, borderRadius: 1, bgcolor: 'divider' }} />}
       </Box>
       <Box sx={{ pb: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
-        <Typography variant="subtitle2">{facilityName}</Typography>
+        {facilityName && <Typography variant="subtitle2">{facilityName}</Typography>}
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {message}
         </Typography>
@@ -36,9 +35,9 @@ export function RecentActivityCard({ activity = [], isLoading }) {
     <Card>
       <CardHeader
         title="Recent activity"
-        subheader="Latest changes on the platform"
+        subheader={subheader}
         action={
-          <Button component={RouterLink} href={paths.superAdmin.activity} size="small">
+          <Button component={RouterLink} href={href} size="small">
             View all
           </Button>
         }
