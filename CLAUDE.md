@@ -57,7 +57,7 @@ The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are 
 
 ## Data and auth
 
-There is no backend yet. `VITE_USE_MOCK_API=true` in `.env.development` serves mock data, stored in localStorage under `staffassure-mock-db`; delete that key to reset. To use a real API, set `VITE_USE_MOCK_API=false` and `VITE_BASE_URL`.
+There is no backend yet. `VITE_USE_MOCK_API=true` in `.env.development` and `.env.production` (used by Vercel) serves mock data, stored in localStorage under `staffassure-mock-db`; delete that key to reset. To use a real API, set `VITE_USE_MOCK_API=false` and `VITE_BASE_URL`.
 
 - Endpoints: `src/store/apiRoutes.js`. Request and response shapes: `src/store/mock/mock-handlers.js`.
 - Success is `{ data, meta? }`. Errors are `{ message, errors: { field: message } }`.
