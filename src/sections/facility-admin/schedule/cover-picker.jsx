@@ -78,9 +78,14 @@ export function CoverPicker({ slot, summary, onBack, onDone }) {
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {EMPLOYMENT_TYPE_LABELS[person.employmentType]}, {person.weekHours}h to {person.nextWeekHours}h this week
+            {person.prefersShift && ', prefers this shift'}
           </Typography>
         </Box>
-        {person.isOvertime && <Label color="secondary">Overtime</Label>}
+        {person.isOvertime && (
+          <Label color="secondary" sx={{ flexShrink: 0 }}>
+            Overtime
+          </Label>
+        )}
       </ButtonBase>
     );
   };

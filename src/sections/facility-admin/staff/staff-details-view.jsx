@@ -13,11 +13,11 @@ import { useBoolean } from 'src/hooks/use-boolean';
 
 import { formatPhone } from 'src/utils/phone';
 import { fDate } from 'src/utils/format-time';
-import { formatShiftDate, formatShiftPlace } from 'src/utils/workforce';
+import { formatShiftDate, formatShiftPlace, getQualification, formatWorkingDays, formatPreferredShifts } from 'src/utils/workforce';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useGetStaffMemberQuery } from 'src/store/api/facility-admin-api';
-import { STAFF_ROLE_LABELS, SLOT_STATUS_OPTIONS, EMPLOYMENT_TYPE_LABELS, CREDENTIAL_STATUS_OPTIONS } from 'src/constants/workforce';
+import { SLOT_STATUS_OPTIONS, EMPLOYMENT_TYPE_LABELS, CREDENTIAL_STATUS_OPTIONS } from 'src/constants/workforce';
 
 import { Iconify } from 'src/components/iconify';
 import { InfoRow } from 'src/components/info-row';
@@ -66,13 +66,18 @@ export function StaffDetailsView() {
             <Card>
               <CardHeader title="Employee details" />
               <CardContent>
-                <InfoRow label="Qualification" value={STAFF_ROLE_LABELS[person.role]} />
+                <InfoRow label="Employee ID" value={person.employeeId} />
+                <InfoRow label="Qualification" value={getQualification(person)} />
                 <InfoRow label="Employment" value={EMPLOYMENT_TYPE_LABELS[person.employmentType]} />
+                <InfoRow label="Weekly contracted hours" value={person.contractedHours ? `${person.contractedHours}h` : 'Not set'} />
+                <InfoRow label="Available days" value={formatWorkingDays(person.workingDays)} />
+                <InfoRow label="Preferred shifts" value={formatPreferredShifts(person.preferredShifts)} />
                 <InfoRow label="Home unit" value={person.homeUnitName} />
                 <InfoRow label="Works in other units" value={person.canFloat ? 'Yes' : 'No'} />
                 {canManage && (
                   <>
                     <InfoRow label="Backup pool" value={person.inBackupPool ? 'Yes' : 'No'} />
+                    <InfoRow label="Credential number" value={person.credentialNumber} />
                     <InfoRow label="Credential expires" value={fDate(person.credentialExpiry)} />
                     <InfoRow label="Email" value={person.email} />
                     <InfoRow label="Phone" value={formatPhone(person.phone)} />

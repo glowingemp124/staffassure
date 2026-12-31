@@ -25,7 +25,7 @@ import { PageHeader } from 'src/components/page-header';
 import { EmptyContent } from 'src/components/empty-content';
 import { ErrorContent } from 'src/components/error-content';
 
-import { TimesheetDialog, TIMESHEET_COLUMNS, TimesheetTableRow, downloadTimesheets } from '../timesheets';
+import { TimesheetDialog, TIMESHEET_COLUMNS, TimesheetTableRow, TIMESHEET_TABLE_SX, downloadTimesheets } from '../timesheets';
 
 const ALL_WEEKS = 'all';
 
@@ -58,7 +58,7 @@ export function AttendanceView() {
           </Box>
         ) : (
           <Scrollbar>
-            <Table size="small" sx={{ minWidth: 1080 }}>
+            <Table size="small" sx={{ minWidth: 1080, ...TIMESHEET_TABLE_SX }}>
               <TableHeadCustom headLabel={TIMESHEET_COLUMNS} />
               <TableBody>{records.map(renderRow)}</TableBody>
             </Table>

@@ -79,8 +79,8 @@ export function Subheader({ sx, open, children, ...other }) {
         alignItems: 'center',
         position: 'relative',
         typography: 'overline',
-        display: 'inline-flex',
-        alignSelf: 'flex-start',
+        display: 'flex',
+        justifyContent: 'space-between',
         color: 'var(--nav-subheader-color)',
         padding: (theme) => theme.spacing(2, 1, 1, 1.5),
         fontSize: (theme) => theme.typography.pxToRem(11),
@@ -91,27 +91,14 @@ export function Subheader({ sx, open, children, ...other }) {
         '&:hover': {
           pl: 2,
           color: 'var(--nav-subheader-hover-color)',
-          [`& .${iconifyClasses.root}`]: { opacity: 1 },
         },
         ...sx,
       }}
       {...other}
     >
-      <Iconify
-        width={16}
-        icon={open ? 'eva:arrow-ios-downward-fill' : 'eva:arrow-ios-forward-fill'}
-        sx={{
-          left: -4,
-          opacity: 0,
-          position: 'absolute',
-          transition: (theme) =>
-            theme.transitions.create(['opacity'], {
-              duration: theme.transitions.duration.standard,
-            }),
-        }}
-      />
-
       {children}
+
+      <Iconify width={16} icon={open ? 'eva:arrow-ios-downward-fill' : 'eva:arrow-ios-forward-fill'} />
     </ListSubheader>
   );
 }

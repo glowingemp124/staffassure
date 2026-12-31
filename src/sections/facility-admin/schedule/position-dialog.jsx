@@ -4,8 +4,6 @@ import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import MenuItem from '@mui/material/MenuItem';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -18,7 +16,7 @@ import { handleApiError } from 'src/utils/errorHandler';
 import { formatShiftDate, formatShiftPlace } from 'src/utils/workforce';
 
 import { useRecordCallOutMutation, useRemoveAssignmentMutation } from 'src/store/api/facility-admin-api';
-import { SLOT_STATUS, REQUEST_STATUS, CALL_OUT_REASONS, SLOT_STATUS_OPTIONS, EMPLOYMENT_TYPE_LABELS } from 'src/constants/workforce';
+import { SLOT_STATUS, REQUEST_STATUS, CALL_OUT_REASONS, PUBLISHED_STATUSES, SLOT_STATUS_OPTIONS, EMPLOYMENT_TYPE_LABELS } from 'src/constants/workforce';
 
 import { toast } from 'src/components/snackbar';
 import { InfoRow } from 'src/components/info-row';
@@ -26,6 +24,7 @@ import { StatusLabel } from 'src/components/status-label';
 
 import { useFacilityAccess } from 'src/auth/hooks';
 
+import { CallOutReasonField } from '../components';
 import { CoverPicker } from './cover-picker';
 import { AvailableStaff } from './available-staff';
 
@@ -59,7 +58,7 @@ export function PositionDialog({ slot, onClose }) {
       </Typography>
       {callOut && (
         <Alert severity="warning" sx={{ mt: 1.5 }}>
-          {callOut.name} called out: {callOut.reason.toLowerCase()}
+          {callOut.name} called out: {callOut.reason}
         </Alert>
       )}
     </Box>
@@ -84,6 +83,11 @@ export function PositionDialog({ slot, onClose }) {
             {getOvertimeMessage()}
           </Alert>
         )}
+        {slot.isWaiting && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            {status === SLOT_STATUS.DRAFT ? `${staff.name} can accept this shift once it is published.` : `Waiting for ${staff.name} to accept this shift in the mobile app.`}
+          </Alert>
+        )}
         {isPast && (
           <Alert severity="info" sx={{ mt: 2 }}>
             Past shifts can’t be changed.
@@ -97,7 +101,7 @@ export function PositionDialog({ slot, onClose }) {
             <Button color="error" onClick={() => setStep(STEPS.REMOVE)} sx={{ mr: 'auto' }}>
               Remove
             </Button>
-            {status === SLOT_STATUS.PUBLISHED && (
+            {PUBLISHED_STATUSES.includes(status) && (
               <Button variant="outlined" color="inherit" onClick={() => setStep(STEPS.CALL_OUT)}>
                 Call-out
               </Button>
@@ -122,7 +126,7 @@ export function PositionDialog({ slot, onClose }) {
     </>
   );
 
-  const renderConfirm = ({ content, label, isLoading, onConfirm }) => (
+  const renderConfirm = ({ content, label, isLoading, isDisabled, onConfirm }) => (
     <>
       <DialogContent>
         {summary}
@@ -132,7 +136,7 @@ export function PositionDialog({ slot, onClose }) {
         <Button variant="outlined" color="inherit" onClick={() => setStep(STEPS.DETAILS)}>
           Back
         </Button>
-        <LoadingButton variant="contained" color="error" loading={isLoading} onClick={onConfirm}>
+        <LoadingButton variant="contained" color="error" loading={isLoading} disabled={isDisabled} onClick={onConfirm}>
           {label}
         </LoadingButton>
       </DialogActions>
@@ -143,15 +147,12 @@ export function PositionDialog({ slot, onClose }) {
     renderConfirm({
       label: 'Record call-out',
       isLoading: isRecording,
+      isDisabled: !reason.trim(),
       onConfirm: () => save(recordCallOut({ id: slot.id, reason }), 'Call-out recorded. The position is now open.'),
       content: (
-        <TextField select fullWidth label={`Reason for ${staff.name}`} value={reason} onChange={(event) => setReason(event.target.value)} sx={{ mt: 1 }}>
-          {CALL_OUT_REASONS.map((item) => (
-            <MenuItem key={item} value={item}>
-              {item}
-            </MenuItem>
-          ))}
-        </TextField>
+        <Box sx={{ mt: 1 }}>
+          <CallOutReasonField label={`Reason for ${staff.name}`} value={reason} onChange={setReason} />
+        </Box>
       ),
     });
 

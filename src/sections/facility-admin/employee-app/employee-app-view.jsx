@@ -13,12 +13,12 @@ import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { handleApiError } from 'src/utils/errorHandler';
-import { formatShiftDate, formatShiftPlace } from 'src/utils/workforce';
+import { formatShiftDate, formatShiftPlace, getQualification } from 'src/utils/workforce';
 
 import { APP } from 'src/constants/app';
 import { DashboardContent } from 'src/layouts/dashboard';
-import { useReplyToAlertMutation, useGetEmployeeAppQuery } from 'src/store/api/facility-admin-api';
-import { ALERT_STATUS, STAFF_ROLE_LABELS, REQUEST_TYPE_LABELS, ALERT_STATUS_OPTIONS, REQUEST_STATUS_OPTIONS } from 'src/constants/workforce';
+import { useReplyToAlertMutation, useReplyToShiftMutation, useGetEmployeeAppQuery } from 'src/store/api/facility-admin-api';
+import { SLOT_STATUS, ALERT_STATUS, SLOT_STATUS_OPTIONS, REQUEST_TYPE_LABELS, ALERT_STATUS_OPTIONS, REQUEST_STATUS_OPTIONS } from 'src/constants/workforce';
 
 import { toast } from 'src/components/snackbar';
 import { InfoRow } from 'src/components/info-row';
@@ -37,11 +37,21 @@ export function EmployeeAppView() {
   const [timeLogShift, setTimeLogShift] = useState(null);
   const { currentData: data, error, isFetching, refetch } = useGetEmployeeAppQuery(staff.staffId, { skip: !staff.staffId });
   const [reply, { isLoading: isReplying }] = useReplyToAlertMutation();
+  const [replyToShift, { isLoading: isAnswering }] = useReplyToShiftMutation();
 
   const handleReply = async (alert, isVolunteering) => {
     try {
       await reply({ id: alert._id, isVolunteering }).unwrap();
       toast.success(isVolunteering ? 'Volunteered for the shift' : 'Passed on the shift');
+    } catch (replyError) {
+      handleApiError(replyError);
+    }
+  };
+
+  const handleShiftReply = async (item, isAccepted) => {
+    try {
+      await replyToShift({ id: staff.staffId, slotId: item.id, isAccepted }).unwrap();
+      toast.success(isAccepted ? 'Shift accepted' : 'Shift declined. The position is open again.');
     } catch (replyError) {
       handleApiError(replyError);
     }
@@ -92,6 +102,23 @@ export function EmployeeAppView() {
       ),
     });
 
+  const renderWaitingShift = (item) =>
+    renderItem({
+      key: item.id,
+      shift: item.shift,
+      label: <StatusLabel status={SLOT_STATUS.WAITING} options={SLOT_STATUS_OPTIONS} />,
+      actions: (
+        <>
+          <Button size="small" variant="contained" color="primary" disabled={isAnswering} onClick={() => handleShiftReply(item, true)}>
+            Accept
+          </Button>
+          <Button size="small" color="inherit" disabled={isAnswering} onClick={() => handleShiftReply(item, false)}>
+            Decline
+          </Button>
+        </>
+      ),
+    });
+
   const renderShift = (item) => {
     const getAction = () => {
       if (item.canLogTime) return { text: 'Log hours', onClick: () => setTimeLogShift(item) };
@@ -124,6 +151,9 @@ export function EmployeeAppView() {
     </Stack>
   );
 
+  const waitingShifts = data?.shifts.filter(({ isWaiting }) => isWaiting) ?? [];
+  const acceptedShifts = data?.shifts.filter(({ isWaiting }) => !isWaiting) ?? [];
+
   const renderPhone = () => (
     <Box sx={{ p: { xs: 0, sm: 1.25 }, width: 1, maxWidth: { sm: 380 }, mx: 'auto', borderRadius: { xs: 2, sm: 5 }, bgcolor: { sm: 'grey.900' } }}>
       <Box sx={{ height: { sm: 660 }, overflowY: 'auto', borderRadius: { xs: 2, sm: 4 }, bgcolor: 'background.neutral' }}>
@@ -135,8 +165,9 @@ export function EmployeeAppView() {
           </div>
         </Stack>
         <Stack spacing={2.5} sx={{ p: 2 }}>
+          {waitingShifts.length > 0 && renderSection('Shifts to accept', waitingShifts.map(renderWaitingShift))}
           {renderSection('Open shifts for you', data.alerts.map(renderAlert), 'No open shifts right now.')}
-          {renderSection('My shifts', data.shifts.map(renderShift), 'No published shifts.')}
+          {renderSection('My shifts', acceptedShifts.map(renderShift), 'No published shifts.')}
           {renderSection('My requests', data.requests.map(renderRequest), 'No requests yet.')}
         </Stack>
       </Box>
@@ -153,10 +184,11 @@ export function EmployeeAppView() {
         <Card sx={{ order: { xs: 1, md: 0 } }}>
           <CardHeader title={person.name} subheader="What this employee has in progress" />
           <CardContent>
-            <InfoRow label="Qualification" value={STAFF_ROLE_LABELS[person.role]} />
+            <InfoRow label="Qualification" value={getQualification(person)} />
             <InfoRow label="Home unit" value={person.homeUnitName} />
             <InfoRow label="Hours this week" value={`${person.weekHours}h`} />
             <InfoRow label="Backup pool" value={person.inBackupPool ? 'Yes' : 'No'} />
+            <InfoRow label="Shifts to accept" value={waitingShifts.length} />
             <InfoRow label="Active alerts" value={data.alerts.length} />
             <InfoRow label="Requests" value={data.requests.length} />
             <InfoRow label="Time records" value={data.timeRecordCount} />

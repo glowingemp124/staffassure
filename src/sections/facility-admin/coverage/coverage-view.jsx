@@ -12,7 +12,7 @@ import { formatShiftDate, formatShiftPlace } from 'src/utils/workforce';
 
 import { SHIFTS } from 'src/constants/facility';
 import { DashboardContent } from 'src/layouts/dashboard';
-import { COVERAGE_STATUS_OPTIONS } from 'src/constants/workforce';
+import { SLOT_STATUS, COVERAGE_STATUS, COVERAGE_STATUS_OPTIONS } from 'src/constants/workforce';
 import { useGetUnitsQuery, useGetCoverageQuery } from 'src/store/api/facility-admin-api';
 
 import { Iconify } from 'src/components/iconify';
@@ -38,6 +38,11 @@ const COLUMNS = [
   { id: 'actions', label: '', width: 72 },
 ];
 
+const formatCover = ({ staff, status }) => {
+  if (!staff) return '—';
+  return status === SLOT_STATUS.DRAFT ? `${staff.name} (draft)` : staff.name;
+};
+
 const createFilterFields = (units) => [
   createFilterField.status({ options: [{ value: 'all', label: 'All' }, ...COVERAGE_STATUS_OPTIONS] }),
   createFilterField.search({ placeholder: 'Search position or employee' }),
@@ -54,11 +59,11 @@ export function CoverageView() {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const { data: units } = useGetUnitsQuery();
   const filterFields = useMemo(() => createFilterFields(units ?? []), [units]);
-  const status = COVERAGE_STATUS_OPTIONS.find(({ value }) => value === searchParams.get('status'))?.value;
+  const initialStatus = COVERAGE_STATUS_OPTIONS.find(({ value }) => value === searchParams.get('status'))?.value;
   const controller = useDataTable({
     queryHook: useGetCoverageQuery,
     defaultFilters: DEFAULT_FILTERS,
-    initialFilters: status && { status },
+    initialFilters: initialStatus && { status: initialStatus },
     filterFields,
     defaultDense: true,
   });
@@ -72,7 +77,7 @@ export function CoverageView() {
       <TableCell>{formatShiftPlace(slot.shift)}</TableCell>
       <TableCell sx={{ color: 'text.secondary' }}>{slot.shift.time}</TableCell>
       <TableCell>{calledOut || '—'}</TableCell>
-      <TableCell>{slot.staff?.name ?? '—'}</TableCell>
+      <TableCell>{formatCover(slot)}</TableCell>
       <TableCell>
         <StatusLabel status={status} options={COVERAGE_STATUS_OPTIONS} />
       </TableCell>
@@ -80,13 +85,18 @@ export function CoverageView() {
     </TableRow>
   );
 
+  const getMeta = ({ slot, status, calledOut }) => {
+    if (status === COVERAGE_STATUS.WAITING) return `Waiting for ${formatCover(slot)}`;
+    return calledOut ? `${calledOut} called out` : slot.shift.time;
+  };
+
   const renderListItem = ({ _id, slot, status, calledOut }) => (
     <ListItemRow
       key={_id}
       title={formatShiftDate(slot.shift)}
       label={<StatusLabel status={status} options={COVERAGE_STATUS_OPTIONS} />}
       description={formatShiftPlace(slot.shift)}
-      meta={calledOut ? `${calledOut} called out` : slot.shift.time}
+      meta={getMeta({ slot, status, calledOut })}
       actions={renderActions(slot)}
     />
   );
@@ -95,7 +105,7 @@ export function CoverageView() {
     <DashboardContent maxWidth="xl">
       <PageHeader
         title="Coverage"
-        description="Open positions and call-outs across this pay period and the next."
+        description="Open positions, call-outs and shifts waiting for staff across this pay period and the next."
         onRefresh={controller.refetch}
         isRefreshing={controller.isFetching}
         action={
@@ -112,7 +122,7 @@ export function CoverageView() {
         columns={COLUMNS}
         filterFields={filterFields}
         minWidth={1040}
-        emptyTitle="Every position is covered"
+        emptyTitle={controller.filters.state.status === COVERAGE_STATUS.WAITING ? 'No shifts are waiting for a reply' : 'Every position is covered'}
         renderRow={renderRow}
         renderListItem={renderListItem}
       />

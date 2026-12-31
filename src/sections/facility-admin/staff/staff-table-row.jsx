@@ -6,8 +6,9 @@ import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
 import { fDate } from 'src/utils/format-time';
+import { getQualification } from 'src/utils/workforce';
 
-import { STAFF_ROLE_LABELS, EMPLOYMENT_TYPE_LABELS, CREDENTIAL_STATUS_OPTIONS } from 'src/constants/workforce';
+import { EMPLOYMENT_TYPE_LABELS, CREDENTIAL_STATUS_OPTIONS } from 'src/constants/workforce';
 
 import { ListItemRow } from 'src/components/list-item-row';
 import { StatusLabel } from 'src/components/status-label';
@@ -18,7 +19,7 @@ import { useFacilityAccess } from 'src/auth/hooks';
 export function StaffTableRow({ person, onEdit, isListItem }) {
   const router = useRouter();
   const { paths, canManage } = useFacilityAccess();
-  const { _id, name, role, homeUnitName, employmentType, weekHours, credentialExpiry, status } = person;
+  const { _id, name, homeUnitName, employmentType, weekHours, credentialExpiry, status } = person;
   const detailsPath = paths.staff.details(_id);
 
   const statusLabel = canManage && <StatusLabel status={status} options={CREDENTIAL_STATUS_OPTIONS} />;
@@ -37,7 +38,7 @@ export function StaffTableRow({ person, onEdit, isListItem }) {
         title={name}
         href={detailsPath}
         label={statusLabel}
-        description={`${STAFF_ROLE_LABELS[role]}, ${homeUnitName}`}
+        description={`${getQualification(person)}, ${homeUnitName}`}
         meta={`${EMPLOYMENT_TYPE_LABELS[employmentType]}, ${weekHours}h this week`}
         actions={actions}
       />
@@ -51,7 +52,7 @@ export function StaffTableRow({ person, onEdit, isListItem }) {
           {name}
         </Link>
       </TableCell>
-      <TableCell>{STAFF_ROLE_LABELS[role]}</TableCell>
+      <TableCell>{getQualification(person)}</TableCell>
       <TableCell sx={{ color: 'text.secondary' }}>{homeUnitName}</TableCell>
       <TableCell>{EMPLOYMENT_TYPE_LABELS[employmentType]}</TableCell>
       <TableCell>{weekHours}h</TableCell>

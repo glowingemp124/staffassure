@@ -2,7 +2,8 @@ import dayjs from 'dayjs';
 
 import { uuidv4 } from 'src/utils/uuidv4';
 
-import { REQUEST_TYPES, REQUEST_STATUS, EMPLOYMENT_TYPES, TIMESHEET_STATUS } from 'src/constants/workforce';
+import { SHIFTS } from 'src/constants/facility';
+import { WEEKDAYS, STAFF_ROLES, REQUEST_TYPES, REQUEST_STATUS, EMPLOYMENT_TYPES, TIMESHEET_STATUS, DEFAULT_CONTRACTED_HOURS } from 'src/constants/workforce';
 
 import { getActiveAlerts, notifyStaff } from './mock-alerts';
 import { getUnits, createLayout } from './mock-coverage';
@@ -11,7 +12,7 @@ import { MOCK_STAFF_TEAMS } from './data/staff';
 import { MOCK_TIME_RECORDS } from './data/timesheets';
 import { MOCK_FACILITY_ACTIVITY } from './data/activity';
 import { MOCK_ALERT_REPLIES, MOCK_STAFF_INVITES } from './data/workforce-tools';
-import { addDays, getToday, createSchedule } from './mock-schedule';
+import { addDays, getToday, parseSlotId, getShiftStart, setAssignment, createSchedule } from './mock-schedule';
 
 const SAMPLE_LIFETIME_DAYS = 7;
 const REQUEST_WINDOW_DAYS = 14;
@@ -27,6 +28,31 @@ export const createRequest = (type, slotId, staffId, extra) => ({
   createdAt: dayjs().toISOString(),
   ...extra,
 });
+
+const EMPLOYEE_ID_PREFIX = 'EMP-';
+const FIRST_EMPLOYEE_NUMBER = 1001;
+
+export const getNextEmployeeId = (staff) => {
+  const numbers = staff.map(({ employeeId }) => Number(employeeId?.toUpperCase().match(/^EMP-(\d+)$/)?.[1] ?? 0));
+  return `${EMPLOYEE_ID_PREFIX}${Math.max(FIRST_EMPLOYEE_NUMBER - 1, ...numbers) + 1}`;
+};
+
+const CREDENTIAL_PREFIXES = { [STAFF_ROLES.MED_TECH]: 'MT', [STAFF_ROLES.CNA]: 'CNA', [STAFF_ROLES.CHARGE_NURSE]: 'RN' };
+
+/** Completes sample employees and any stored before these details existed. */
+const addEmployeeDetails = (facility) => {
+  facility.staff.forEach((person, index) => {
+    if (person.employeeId) return;
+    Object.assign(person, {
+      employeeId: getNextEmployeeId(facility.staff),
+      customQualification: '',
+      contractedHours: DEFAULT_CONTRACTED_HOURS[person.employmentType],
+      workingDays: WEEKDAYS.map((_, day) => day),
+      preferredShifts: index % 4 === SHIFTS.length ? [] : [index % 4],
+      credentialNumber: `${CREDENTIAL_PREFIXES[person.role]}-${204817 + index * 37}`,
+    });
+  });
+};
 
 const toEmail = (name) => `${name.toLowerCase().replace(' ', '.')}@staff.example`;
 
@@ -97,6 +123,48 @@ const createSampleTimesheets = (facility) => {
   });
 };
 
+const toClockTime = (minutes) => dayjs().startOf('day').set('hour', Math.floor(minutes / 60) % 24).set('minute', minutes % 60).format('HH:mm');
+
+/** Works out clock times for sample records, and for any stored before the times were kept separately. */
+const addClockTimes = ({ staffing, timesheets }) => {
+  timesheets.forEach((record) => {
+    if (record.clockIn) return;
+
+    const { clock = '', exception, slotId, scheduledHours } = record;
+    const [clockIn, clockOut] = clock.match(/\d{2}:\d{2}/g) ?? [];
+    if (clockIn) {
+      Object.assign(record, { clockIn, clockOut, breakMinutes: Number(clock.match(/(\d+) min break/)?.[1] ?? 0) });
+      return;
+    }
+
+    const start = getShiftStart(staffing, parseSlotId(slotId).shift);
+    const end = start + scheduledHours * 60;
+    const [, minutes, kind] = exception.match(/^(\d+) min (late|extra|early out)$/) ?? [];
+    const shift = { late: [Number(minutes), 0], extra: [0, Number(minutes)], 'early out': [0, -Number(minutes)] }[kind] ?? [0, 0];
+    Object.assign(record, {
+      clockIn: toClockTime(start + shift[0]),
+      clockOut: exception === 'Missing clock-out' ? null : toClockTime(end + shift[1]),
+      breakMinutes: 0,
+    });
+  });
+};
+
+const WAITING_SAMPLE_COUNT = 4;
+const WAITING_SAMPLE_GAP = 11;
+
+/** Leaves a few upcoming shifts for their employee to accept. */
+const addWaitingSamples = (facility) => {
+  const usedIds = facility.requests.flatMap(({ slotId, otherSlotId }) => [slotId, otherSlotId]);
+  const { getDay } = createSchedule(facility);
+  Array.from({ length: REQUEST_WINDOW_DAYS }, (_, index) => getDay(addDays(getToday(), index + 1)))
+    .flat()
+    .filter(({ id, staffId, isDraft, callOut }) => staffId && !isDraft && !callOut && !usedIds.includes(id))
+    .filter((_, index) => index % WAITING_SAMPLE_GAP === 0)
+    .slice(0, WAITING_SAMPLE_COUNT)
+    .forEach((slot) => setAssignment(facility, slot, { isWaiting: true }));
+  facility.hasWaitingSamples = true;
+};
+
 const DEFAULT_PERMISSIONS = { callOuts: false, decisions: false };
 
 export const createEmptyWorkforce = ({ name }) => ({ scheduleSeed: name, teams: [], staff: [], assignments: {}, requests: [], timesheets: [], activity: [], alerts: [], layout: {}, permissions: DEFAULT_PERMISSIONS });
@@ -148,6 +216,8 @@ export const withWorkforce = ({ workload, ...stored }) => {
   const facility = stored.staff ? stored : { ...stored, ...createSampleWorkforce(stored) };
   if (!facility.layout) Object.assign(facility, { layout: facility.teams.length ? createLayout(facility) : {}, alerts: [], permissions: DEFAULT_PERMISSIONS, needsToolSamples: true });
 
+  addEmployeeDetails(facility);
+
   const isStale = !facility.sampledOn || dayjs().diff(facility.sampledOn, 'day') >= SAMPLE_LIFETIME_DAYS;
 
   if (facility.teams.length && isStale) {
@@ -155,9 +225,12 @@ export const withWorkforce = ({ workload, ...stored }) => {
     facility.timesheets = [...createSampleTimesheets(facility), ...facility.timesheets];
     facility.sampledOn = getToday();
   }
+  addClockTimes(facility);
+  if (facility.teams.length && (isStale || !facility.hasWaitingSamples)) addWaitingSamples(facility);
   if (facility.needsToolSamples) {
     addToolSamples(facility);
     delete facility.needsToolSamples;
+    addEmployeeDetails(facility);
   }
   return facility;
 };

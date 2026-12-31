@@ -19,6 +19,7 @@ import { ErrorContent } from 'src/components/error-content';
 
 import { UnitFloors } from './unit-floors';
 import { DirectorCard } from './director-card';
+import { LateWindowForm } from './late-window-form';
 import { TimeOffRulesForm } from './time-off-rules-form';
 
 export function SettingsView() {
@@ -55,6 +56,7 @@ export function SettingsView() {
               ))}
               <InfoRow label="Pay period" value={pluralize(staffing.payPeriodDays, 'day')} />
               <InfoRow label="Overtime" value={`Over ${staffing.overtimeThreshold}h a week`} />
+              <LateWindowForm staffing={staffing} />
             </CardContent>
           </Card>
           <Card>

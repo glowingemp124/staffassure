@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { getShiftWindows } from 'src/utils/facility';
 
 import { SHIFTS } from 'src/constants/facility';
-import { SLOT_STATUS, REQUEST_TYPES, REQUEST_STATUS, STAFF_ROLE_LABELS } from 'src/constants/workforce';
+import { WEEKDAYS, SLOT_STATUS, REQUEST_TYPES, REQUEST_STATUS, STAFF_ROLE_LABELS } from 'src/constants/workforce';
 
 import { getUnits, getAssignment, getAssignmentKey, isPositionActive, isWithinSchedule } from './mock-coverage';
 
@@ -19,7 +19,12 @@ export const getWeekDays = (weekStart) => Array.from({ length: 7 }, (_, index) =
 
 export const getAvailabilityKey = (date, shift) => `${date}_${shift}`;
 
-const parseSlotId = (id) => {
+/** Minutes after midnight. */
+export const getShiftStart = ({ dayShiftStart, shiftLengths }, shift) => (dayShiftStart + shiftLengths.slice(0, shift).reduce((sum, hours) => sum + hours, 0)) * 60;
+
+export const worksOn = ({ workingDays }, date) => workingDays.includes(dayjs(date).day());
+
+export const parseSlotId = (id) => {
   const [date, , shift] = id.split('_');
   return { date, shift: Number(shift) };
 };
@@ -78,6 +83,8 @@ export const createSchedule = (facility) => {
 
   const getBlockReason = (person, slot, ignoredIds = []) => {
     if (person.isInvited) return 'Invitation not accepted';
+    if (slot.declinedIds?.includes(person._id)) return 'Declined this shift';
+    if (!worksOn(person, slot.date)) return `Not available on ${WEEKDAYS[dayjs(slot.date).day()]}s`;
     if (person.unavailable?.includes(getAvailabilityKey(slot.date, slot.shift))) return 'Marked unavailable';
     if (person.role !== slot.role) return 'Different qualification';
     if (!person.canFloat && person.homeUnitId !== slot.unitId) return 'Does not float to this unit';
@@ -92,8 +99,12 @@ export const createSchedule = (facility) => {
 
   const getOvertime = (slotId) => facility.requests.find((request) => request.slotId === slotId && isActiveOvertime(request));
 
+  const isWaiting = (slot) => !!slot.staffId && !!slot.isWaiting && slot.date >= getToday();
+
+  const getPublishedStatus = (slot) => (isWaiting(slot) ? SLOT_STATUS.WAITING : SLOT_STATUS.PUBLISHED);
+
   const getStatus = (slot) => {
-    if (slot.staffId) return slot.isDraft ? SLOT_STATUS.DRAFT : SLOT_STATUS.PUBLISHED;
+    if (slot.staffId) return slot.isDraft ? SLOT_STATUS.DRAFT : getPublishedStatus(slot);
     if (getOvertime(slot.id)) return SLOT_STATUS.OVERTIME;
     return slot.callOut ? SLOT_STATUS.CALL_OUT : SLOT_STATUS.OPEN;
   };
@@ -115,20 +126,22 @@ export const createSchedule = (facility) => {
       shift: toShift(slot),
       status: getStatus(slot),
       isPast: slot.date < getToday(),
+      isWaiting: isWaiting(slot),
       staff: slot.staffId && toPerson(slot.staffId, slot.date),
       callOut: slot.callOut && { name: getStaff(slot.callOut.staffId).name, reason: slot.callOut.reason },
       overtime: overtime && { name: getStaff(overtime.staffId).name, status: overtime.status },
     };
   };
 
-  return { units, windows, timeOff, getDay, getWeek, getSlot, getStaff, getWeekHours, getBlockReason, getOvertime, exceedsLimit, toShift, toClientSlot };
+  return { units, windows, timeOff, getDay, getWeek, getSlot, getStaff, getWeekHours, getBlockReason, getOvertime, isWaiting, exceedsLimit, toShift, toClientSlot };
 };
 
+/** `isWaiting` means the employee still has to accept the shift. It ends with every other change. */
 export const setAssignment = (facility, slot, change) => {
-  const { staffId, isDraft, callOut } = { ...slot, ...change };
+  const { staffId, isDraft, callOut, isWaiting, declinedIds = [] } = { ...slot, isWaiting: false, ...change };
   facility.assignments[slot.date] = {
     ...facility.assignments[slot.date],
-    [getAssignmentKey(slot.unitId, slot.shift, slot.position)]: { staffId, isDraft, callOut },
+    [getAssignmentKey(slot.unitId, slot.shift, slot.position)]: { staffId, isDraft, callOut, isWaiting, declinedIds },
   };
 };
 

@@ -21,7 +21,7 @@ import { fDate, today } from 'src/utils/format-time';
 import { SHIFTS } from 'src/constants/facility';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useGetScheduleQuery } from 'src/store/api/facility-admin-api';
-import { SLOT_STATUS, SLOT_STATUS_OPTIONS } from 'src/constants/workforce';
+import { PUBLISHED_STATUSES, SLOT_STATUS_OPTIONS } from 'src/constants/workforce';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
@@ -88,11 +88,10 @@ export function ScheduleView() {
 
   const units = (data?.units ?? []).filter(({ id }) => unitId === ALL_UNITS || id === unitId);
   const slots = (data?.slots ?? []).filter((slot) => slot.shiftIndex === shiftIndex && (unitId === ALL_UNITS || slot.unitId === unitId)).map((slot) => ({ ...slot, canAssign: canManage }));
-  const countByStatus = (status) => slots.filter((slot) => slot.status === status).length;
 
   const draftCount = data?.draftCount ?? 0;
   const stats = [
-    { title: 'Published', value: `${countByStatus(SLOT_STATUS.PUBLISHED)} / ${slots.length}`, icon: 'solar:check-circle-bold', color: 'success' },
+    { title: 'Published', value: `${slots.filter(({ status }) => PUBLISHED_STATUSES.includes(status)).length} / ${slots.length}`, icon: 'solar:check-circle-bold', color: 'success' },
     { title: 'Open positions', value: slots.filter(({ staff }) => !staff).length, icon: 'solar:user-cross-bold', color: 'warning' },
     { title: 'Call-outs', value: slots.filter(({ callOut }) => callOut).length, icon: 'solar:phone-calling-bold', color: 'error' },
     { title: canManage ? 'Drafts to publish' : 'Drafts', value: draftCount, icon: 'solar:pen-new-square-bold-duotone', color: 'info', onClick: canManage && draftCount ? publishDialog.onTrue : undefined },

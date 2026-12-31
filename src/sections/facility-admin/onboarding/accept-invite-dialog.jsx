@@ -13,8 +13,9 @@ import DialogContent from '@mui/material/DialogContent';
 import { isPhoneNumber } from 'src/utils/phone';
 import { handleApiError } from 'src/utils/errorHandler';
 
+import { getQualification } from 'src/utils/workforce';
+
 import { APP } from 'src/constants/app';
-import { STAFF_ROLE_LABELS } from 'src/constants/workforce';
 import { useAcceptStaffInvitationMutation } from 'src/store/api/facility-admin-api';
 
 import { toast } from 'src/components/snackbar';
@@ -43,7 +44,7 @@ export function AcceptInviteDialog({ person, onClose }) {
         <DialogTitle sx={{ pb: 1 }}>Invitation preview</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 3, color: 'text.secondary' }}>
-            Hi {person.name.split(' ')[0]}, you’re invited to join {APP.NAME} as {STAFF_ROLE_LABELS[person.role]}. Confirm your phone number to see your shifts.
+            Hi {person.name.split(' ')[0]}, you’re invited to join {APP.NAME} as {getQualification(person)}. Confirm your phone number to see your shifts.
           </Typography>
           <Field.Phone name="phone" label="Phone" />
         </DialogContent>

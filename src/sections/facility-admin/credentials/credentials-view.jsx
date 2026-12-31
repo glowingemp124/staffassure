@@ -9,9 +9,11 @@ import Typography from '@mui/material/Typography';
 import { fDate } from 'src/utils/format-time';
 import { pluralize } from 'src/utils/facility';
 
+import { getQualification } from 'src/utils/workforce';
+
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useGetCredentialsQuery } from 'src/store/api/facility-admin-api';
-import { STAFF_ROLE_LABELS, CREDENTIAL_STATUS_OPTIONS } from 'src/constants/workforce';
+import { CREDENTIAL_STATUS_OPTIONS } from 'src/constants/workforce';
 
 import { PageHeader } from 'src/components/page-header';
 import { StatusLabel } from 'src/components/status-label';
@@ -39,7 +41,7 @@ export function CredentialsView() {
             {person.name}
           </Typography>
           <Typography variant="body2" noWrap sx={{ color: 'text.secondary' }}>
-            {STAFF_ROLE_LABELS[person.role]}
+            {getQualification(person)}
           </Typography>
         </Box>
         <StatusLabel status={person.status} options={CREDENTIAL_STATUS_OPTIONS} />

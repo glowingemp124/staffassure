@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 
 import { uuidv4 } from 'src/utils/uuidv4';
 
-import { SHIFTS } from 'src/constants/facility';
+import { SHIFTS, DEFAULT_LATE_WINDOW } from 'src/constants/facility';
 import { REQUEST_TYPES, REQUEST_STATUS, EMPLOYMENT_TYPES, CREDENTIAL_STATUS, CREDENTIAL_ALERT_DAYS } from 'src/constants/workforce';
 
 import { MockApiError } from './mock-error';
@@ -10,6 +10,8 @@ import { closeAlerts } from './mock-alerts';
 import { addDays, getToday, setAssignment } from './mock-schedule';
 
 const { PENDING, APPROVED, CLOSED } = REQUEST_STATUS;
+
+export const getLateWindow = ({ staffing }) => staffing.lateWindowMinutes ?? DEFAULT_LATE_WINDOW;
 
 export const nextDays = (count) => Array.from({ length: count }, (_, index) => addDays(getToday(), index));
 
@@ -33,8 +35,8 @@ export const findEditableSlot = (schedule, id) => {
 };
 
 /** Filling a position also ends the requests and alerts that were waiting on it. */
-export const fillPosition = (facility, slot, { staffId, isDraft }) => {
-  setAssignment(facility, slot, { staffId, isDraft });
+export const fillPosition = (facility, slot, { staffId, isDraft, isWaiting = false }) => {
+  setAssignment(facility, slot, { staffId, isDraft, isWaiting });
   closeAlerts(facility, slot.id);
   facility.requests
     .filter((request) => request.slotId === slot.id && request.type === REQUEST_TYPES.PICKUP && request.status === PENDING)

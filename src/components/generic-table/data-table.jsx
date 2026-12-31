@@ -24,7 +24,7 @@ const ROWS_PER_PAGE_OPTIONS = [5, 10, 25];
 
 const sumCounts = (counts) => Object.values(counts).reduce((sum, count) => sum + count, 0);
 
-export function DataTable({ controller, columns, filterFields, renderRow, renderListItem, minWidth = 800, emptyTitle = 'No matching records', emptyDescription }) {
+export function DataTable({ controller, columns, filterFields, renderRow, renderListItem, minWidth = 800, tableSx, emptyTitle = 'No matching records', emptyDescription }) {
   const isPhone = useResponsive('down', 'sm');
   const { filters, dataList, meta, error, isLoading, isFetching, canReset, table } = controller;
 
@@ -85,7 +85,7 @@ export function DataTable({ controller, columns, filterFields, renderRow, render
           renderList()
         ) : (
           <Scrollbar>
-            <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth }}>
+            <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth, ...tableSx }}>
               <TableHeadCustom headLabel={columns} />
               <TableBody>{renderBody()}</TableBody>
             </Table>

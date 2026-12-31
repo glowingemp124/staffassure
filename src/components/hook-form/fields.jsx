@@ -5,6 +5,7 @@ import { RHFSlider } from './rhf-slider';
 import { RHFTextField } from './rhf-text-field';
 import { RHFPasswordField } from './rhf-password-field';
 import { RHFRadioGroup } from './rhf-radio-group';
+import { RHFToggleGroup } from './rhf-toggle-group';
 import { RHFPhoneInput } from './rhf-phone-input';
 import { RHFAutocomplete } from './rhf-autocomplete';
 import { RHFCountrySelect } from './rhf-country-select';
@@ -29,6 +30,7 @@ export const Field = {
   Phone: RHFPhoneInput,
   Checkbox: RHFCheckbox,
   UploadBox: RHFUploadBox,
+  ToggleGroup: RHFToggleGroup,
   RadioGroup: RHFRadioGroup,
   DatePicker: RHFDatePicker,
   MultiSelect: RHFMultiSelect,

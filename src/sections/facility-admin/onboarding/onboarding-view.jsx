@@ -14,8 +14,10 @@ import { useDataTable } from 'src/hooks/use-data-table';
 import { fDate } from 'src/utils/format-time';
 import { handleApiError } from 'src/utils/errorHandler';
 
+import { getQualification } from 'src/utils/workforce';
+
 import { DashboardContent } from 'src/layouts/dashboard';
-import { ACCESS_STATUS, STAFF_ROLE_LABELS, ACCESS_STATUS_OPTIONS } from 'src/constants/workforce';
+import { ACCESS_STATUS, ACCESS_STATUS_OPTIONS } from 'src/constants/workforce';
 import { useGetOnboardingQuery, useUpdateBackupPoolMutation, useResendStaffInvitationMutation } from 'src/store/api/facility-admin-api';
 
 import { toast } from 'src/components/snackbar';
@@ -97,7 +99,7 @@ export function OnboardingView() {
       <TableRow key={person._id} hover>
         <TableCell sx={{ typography: 'subtitle2' }}>{person.name}</TableCell>
         <TableCell sx={{ color: 'text.secondary' }}>{person.email}</TableCell>
-        <TableCell>{STAFF_ROLE_LABELS[person.role]}</TableCell>
+        <TableCell>{getQualification(person)}</TableCell>
         <TableCell>{person.lastSentAt ? fDate(person.lastSentAt) : '—'}</TableCell>
         <TableCell>{label}</TableCell>
         <TableCell>{backup}</TableCell>
@@ -113,7 +115,7 @@ export function OnboardingView() {
         key={person._id}
         title={person.name}
         label={label}
-        description={STAFF_ROLE_LABELS[person.role]}
+        description={getQualification(person)}
         meta={
           <>
             {backup} Backup pool

@@ -2,15 +2,16 @@ import dayjs from 'dayjs';
 
 import { uuidv4 } from 'src/utils/uuidv4';
 import { pluralize } from 'src/utils/facility';
+import { getQualification } from 'src/utils/workforce';
 
 import { SHIFTS } from 'src/constants/facility';
 import { ROLES, FACILITY_ROLES } from 'src/constants/roles';
-import { SLOT_STATUS, REQUEST_TYPES, REQUEST_STATUS, COVERAGE_STATUS, TIMESHEET_STATUS, STAFF_ROLE_LABELS, REQUEST_TYPE_LABELS } from 'src/constants/workforce';
+import { STAFF_ROLES, SLOT_STATUS, ALERT_STATUS, REQUEST_TYPES, REQUEST_STATUS, COVERAGE_STATUS, TIMESHEET_STATUS, REQUEST_TYPE_LABELS } from 'src/constants/workforce';
 
 import { API_ROUTES } from '../apiRoutes';
 import { listResponse } from './mock-list';
 import { MockApiError } from './mock-error';
-import { getWorkload, createRequest } from './mock-workforce';
+import { getWorkload, createRequest, getNextEmployeeId } from './mock-workforce';
 import { getShiftBoard, getPeriodReport } from './mock-dashboard';
 import { sumCoverage, isWithinSchedule, getFacilityCoverage } from './mock-coverage';
 import { facilityToolRoutes } from './mock-facility-tools';
@@ -126,6 +127,7 @@ const getCover = ({ params: [id], session: { facility } }) => {
         employmentType: person.employmentType,
         weekHours,
         nextWeekHours: weekHours + facility.staffing.shiftLengths[slot.shift],
+        prefersShift: person.preferredShifts.includes(slot.shift),
         isOvertime: schedule.exceedsLimit(person._id, slot),
         blockReason: schedule.getBlockReason(person, slot),
       };
@@ -157,7 +159,8 @@ const assignShift = ({ params: [id], body: { staffId, reason = '' }, session }) 
     return { data: { isOvertime: true } };
   }
 
-  fillPosition(facility, slot, { staffId, isDraft: true });
+  const hasVolunteered = facility.alerts.some((alert) => alert.slotId === id && alert.staffId === staffId && !alert.isClosed && alert.status === ALERT_STATUS.VOLUNTEERED);
+  fillPosition(facility, slot, { staffId, isDraft: true, isWaiting: !hasVolunteered });
   logActivity(session, `Drafted ${person.name}, ${describeShift(slot)}`);
   return { data: { isOvertime: false } };
 };
@@ -173,11 +176,12 @@ const removeAssignment = ({ params: [id], session }) => {
 
 const recordCallOut = ({ params: [id], body: { reason }, session }) => {
   if (!isPermitted(session, 'callOuts')) throw new MockApiError(403, NO_ACCESS);
+  if (!reason.trim()) throw new MockApiError(400, 'Add a reason for the call-out');
   const schedule = createSchedule(session.facility);
   const slot = findEditableSlot(schedule, id);
   if (!slot.staffId || slot.isDraft) throw new MockApiError(409, 'Only published shifts can have a call-out');
   closeAlerts(session.facility, id);
-  setAssignment(session.facility, slot, { staffId: null, isDraft: false, callOut: { staffId: slot.staffId, reason } });
+  setAssignment(session.facility, slot, { staffId: null, isDraft: false, callOut: { staffId: slot.staffId, reason: reason.trim() } });
   const notified = notifyStaff(session.facility, id);
   logActivity(session, `Recorded a call-out for ${schedule.getStaff(slot.staffId).name}, ${describeShift(slot)}`);
   return { data: { notified } };
@@ -189,17 +193,19 @@ const COVERAGE_BY_SLOT = {
   [SLOT_STATUS.OVERTIME]: COVERAGE_STATUS.OVERTIME,
 };
 
+const getCoverageStatus = ({ status, isWaiting }) => (isWaiting ? COVERAGE_STATUS.WAITING : COVERAGE_BY_SLOT[status] ?? COVERAGE_STATUS.COVERED);
+
 const getCoverage = ({ query, session: { facility } }) => {
   const schedule = createSchedule(facility);
   const positions = getScheduleDays(facility)
     .flatMap(schedule.getDay)
-    .filter(({ staffId, callOut }) => !staffId || callOut)
+    .filter((slot) => !slot.staffId || slot.callOut || schedule.isWaiting(slot))
     .filter(({ unitId, shift }) => (!query.unitId || unitId === query.unitId) && (!query.shift || SHIFTS[shift] === query.shift))
     .map((position) => {
       const slot = schedule.toClientSlot(position);
-      return { _id: slot.id, slot, status: COVERAGE_BY_SLOT[slot.status] ?? COVERAGE_STATUS.COVERED, place: `${slot.shift.unitName} ${slot.shift.label}`, calledOut: slot.callOut?.name ?? '' };
+      return { _id: slot.id, slot, status: getCoverageStatus(slot), place: `${slot.shift.unitName} ${slot.shift.label}`, calledOut: slot.callOut?.name ?? '', coverName: slot.staff?.name ?? '' };
     });
-  return listResponse(positions, query, ['place', 'calledOut']);
+  return listResponse(positions, query, ['place', 'calledOut', 'coverName']);
 };
 
 const getDailyCoverage = ({ query: { date }, session: { facility } }) => {
@@ -232,7 +238,7 @@ const copyPeriod = ({ session }) => {
         const target = schedule.getSlot(source.id.replace(date, addDays(date, payPeriodDays)));
         if (!target || target.staffId || target.callOut || schedule.getOvertime(target.id)) return;
         if (schedule.getBlockReason(schedule.getStaff(source.staffId), target) || schedule.exceedsLimit(source.staffId, target)) return;
-        fillPosition(facility, target, { staffId: source.staffId, isDraft: true });
+        fillPosition(facility, target, { staffId: source.staffId, isDraft: true, isWaiting: true });
         count += 1;
       });
   });
@@ -298,7 +304,7 @@ const finalizeOvertime = ({ params: [id], session }) => {
   const issue = getIssue(facility, schedule, request);
   if (issue) throw new MockApiError(409, issue);
 
-  fillPosition(facility, schedule.getSlot(request.slotId), { staffId: request.staffId, isDraft: false });
+  fillPosition(facility, schedule.getSlot(request.slotId), { staffId: request.staffId, isDraft: false, isWaiting: true });
   request.status = FINALIZED;
   logActivity(session, `Published overtime for ${schedule.getStaff(request.staffId).name}`);
   return { data: { status: request.status } };
@@ -307,7 +313,7 @@ const finalizeOvertime = ({ params: [id], session }) => {
 /** Contact and credential details stay with the Facility Admin. */
 const toVisibleStaff = ({ role }, person) => {
   if (role === ROLES.FACILITY_ADMIN) return person;
-  const { email, phone, credentialExpiry, inBackupPool, status, ...visible } = person;
+  const { email, phone, credentialNumber, credentialExpiry, inBackupPool, status, ...visible } = person;
   return visible;
 };
 
@@ -317,7 +323,7 @@ const getStaffList = ({ query, session }) => {
     .filter(({ role, employmentType }) => (!query.role || role === query.role) && (!query.employmentType || employmentType === query.employmentType))
     .map(toStaff(createSchedule(facility)))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const response = listResponse(staff, query, userRole === ROLES.FACILITY_ADMIN ? ['name', 'email'] : ['name']);
+  const response = listResponse(staff, query, userRole === ROLES.FACILITY_ADMIN ? ['name', 'email', 'employeeId'] : ['name', 'employeeId']);
   return { ...response, data: response.data.map((person) => toVisibleStaff(session, person)) };
 };
 
@@ -333,14 +339,34 @@ const getStaffMember = ({ params: [id], session }) => {
   return { data: { ...toVisibleStaff(session, toStaff(schedule)(person)), overtimeThreshold: facility.staffing.overtimeThreshold, upcomingShifts } };
 };
 
-const toStaffFields = ({ name, email, phone, role, employmentType, homeUnitId, canFloat, credentialExpiry, inBackupPool }) => ({
+const toStaffFields = ({
   name,
   email,
   phone,
   role,
+  customQualification,
   employmentType,
+  contractedHours,
+  workingDays,
+  preferredShifts,
   homeUnitId,
   canFloat,
+  credentialNumber,
+  credentialExpiry,
+  inBackupPool,
+}) => ({
+  name,
+  email,
+  phone,
+  role,
+  customQualification: role === STAFF_ROLES.OTHER ? customQualification : '',
+  employmentType,
+  contractedHours,
+  workingDays,
+  preferredShifts,
+  homeUnitId,
+  canFloat,
+  credentialNumber,
   credentialExpiry,
   inBackupPool,
 });
@@ -352,24 +378,35 @@ const assertUniqueEmail = (facility, email, ignoredId) => {
   }
 };
 
+const assertUniqueEmployeeId = (facility, employeeId, ignoredId) => {
+  if (facility.staff.some((person) => person._id !== ignoredId && person.employeeId.toLowerCase() === employeeId.toLowerCase())) {
+    const message = 'Another employee already uses this ID';
+    throw new MockApiError(409, message, { employeeId: message });
+  }
+};
+
 const createStaffMember = ({ body, session }) => {
   const { facility } = session;
+  const employeeId = body.employeeId || getNextEmployeeId(facility.staff);
   assertUniqueEmail(facility, body.email);
+  assertUniqueEmployeeId(facility, employeeId);
   const now = dayjs().toISOString();
   const invitation = body.isInvite ? { isInvited: true, lastSentAt: now, resendCount: 0 } : {};
-  const person = { _id: uuidv4(), ...toStaffFields(body), ...invitation, createdAt: now };
+  const person = { _id: uuidv4(), employeeId, ...toStaffFields(body), ...invitation, createdAt: now };
   facility.staff.push(person);
-  logActivity(session, `${body.isInvite ? 'Invited' : 'Added'} ${person.name} as ${STAFF_ROLE_LABELS[person.role]}`);
+  logActivity(session, `${body.isInvite ? 'Invited' : 'Added'} ${person.name} as ${getQualification(person)}`);
   return { data: person };
 };
 
 const updateStaffMember = ({ params: [id], body, session }) => {
   const { facility } = session;
   const person = findById(facility.staff, id, 'Employee');
+  const employeeId = body.employeeId || person.employeeId;
   assertUniqueEmail(facility, body.email, id);
+  assertUniqueEmployeeId(facility, employeeId, id);
 
   const schedule = createSchedule(facility);
-  const updated = { ...person, ...toStaffFields(body) };
+  const updated = { ...person, employeeId, ...toStaffFields(body) };
   const conflict = nextDays(facility.staffing.payPeriodDays * 2)
     .flatMap(schedule.getDay)
     .find((slot) => slot.staffId === id && schedule.getBlockReason(updated, slot, [slot.id]) && !schedule.getBlockReason(person, slot, [slot.id]));

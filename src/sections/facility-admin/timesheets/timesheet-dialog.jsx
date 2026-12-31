@@ -11,7 +11,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
 import { handleApiError } from 'src/utils/errorHandler';
-import { formatShiftDate, formatShiftPlace } from 'src/utils/workforce';
+import { formatShiftDate, formatClockTime, formatShiftPlace } from 'src/utils/workforce';
 
 import { TIMESHEET_STATUS } from 'src/constants/workforce';
 import { useApproveTimesheetMutation } from 'src/store/api/facility-admin-api';
@@ -29,7 +29,7 @@ const ApprovalSchema = zod.object({
 
 export function TimesheetDialog({ record, onClose }) {
   const [approve] = useApproveTimesheetMutation();
-  const { _id, staffName, shift, scheduledHours, workedHours, exception, status, note, clock } = record;
+  const { _id, staffName, shift, scheduledHours, workedHours, exception, status, note, clockIn, clockOut, breakMinutes } = record;
   const isApproved = status === TIMESHEET_STATUS.APPROVED;
 
   const methods = useForm({ resolver: zodResolver(ApprovalSchema), defaultValues: { workedHours: workedHours ?? scheduledHours, note: '' } });
@@ -52,9 +52,11 @@ export function TimesheetDialog({ record, onClose }) {
           <InfoRow label="Employee" value={staffName} />
           <InfoRow label="Shift" value={formatShiftDate(shift)} />
           <InfoRow label="Position" value={formatShiftPlace(shift)} />
+          <InfoRow label="Clock in" value={formatClockTime(clockIn)} />
+          <InfoRow label="Clock out" value={clockOut ? formatClockTime(clockOut) : 'Missing'} />
+          {breakMinutes > 0 && <InfoRow label="Break" value={`${breakMinutes} min`} />}
           <InfoRow label="Scheduled" value={`${scheduledHours}h`} />
-          <InfoRow label="Recorded" value={workedHours === null ? 'No clock-out' : `${workedHours}h`} />
-          {clock && <InfoRow label="Clocked" value={clock} />}
+          <InfoRow label="Recorded" value={workedHours === null ? '—' : `${workedHours}h`} />
           <InfoRow label="Exception" value={exception || 'None'} />
           {isApproved && <InfoRow label="Note" value={note} />}
           {!isApproved && (

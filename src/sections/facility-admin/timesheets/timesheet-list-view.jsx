@@ -18,7 +18,7 @@ import { DataTable } from 'src/components/generic-table/data-table';
 import { createFilterField, getDefaultFilters } from 'src/components/generic-table/table-filter-fields';
 
 import { TimesheetDialog } from './timesheet-dialog';
-import { TIMESHEET_COLUMNS, downloadTimesheets } from './timesheet-export';
+import { TIMESHEET_COLUMNS, TIMESHEET_TABLE_SX, downloadTimesheets } from './timesheet-export';
 import { TimesheetTableRow } from './timesheet-table-row';
 
 const FILTER_FIELDS = [
@@ -52,7 +52,7 @@ export function TimesheetListView() {
     <DashboardContent maxWidth="xl">
       <PageHeader
         title="Timesheets"
-        description="Check recorded hours against the schedule and approve them."
+        description="Check clock times and hours against the schedule and approve them."
         onRefresh={controller.refetch}
         isRefreshing={controller.isFetching}
         action={
@@ -74,6 +74,7 @@ export function TimesheetListView() {
         columns={TIMESHEET_COLUMNS}
         filterFields={FILTER_FIELDS}
         minWidth={1080}
+        tableSx={TIMESHEET_TABLE_SX}
         emptyTitle="No timesheets found"
         renderRow={(record) => renderRow(record)}
         renderListItem={(record) => renderRow(record, { isListItem: true })}

@@ -138,7 +138,7 @@ const updateFacility = ({ body, params: [id] }) => {
   const { ptoCountsTowardLimit, prnEligibleForPto } = body.staffing;
   const structure = isLocked
     ? { careType: facility.careType, floors: facility.floors, staffing: { ...facility.staffing, ptoCountsTowardLimit, prnEligibleForPto } }
-    : { floors: getSupportedFloors(body) };
+    : { floors: getSupportedFloors(body), staffing: { ...facility.staffing, ...body.staffing } };
 
   const knownIds = facility.accounts.map((account) => account._id);
   Object.assign(facility, body, structure, { accounts: mergeAccounts(body.accounts, facility.accounts) });

@@ -31,14 +31,14 @@ const COLUMNS = [
 
 const FILTER_FIELDS = [
   createFilterField.status({ options: [{ value: 'all', label: 'All' }, ...CREDENTIAL_STATUS_OPTIONS] }),
-  createFilterField.search({ placeholder: 'Search name or email' }),
+  createFilterField.search({ placeholder: 'Search name, email or ID' }),
   createFilterField.select({ key: 'role', label: 'Qualification', options: [{ value: 'all', label: 'All qualifications' }, ...STAFF_ROLE_OPTIONS] }),
   createFilterField.select({ key: 'employmentType', label: 'Employment', options: [{ value: 'all', label: 'All types' }, ...EMPLOYMENT_TYPE_OPTIONS] }),
 ];
 
 const VIEWER_COLUMNS = COLUMNS.filter(({ id }) => !['credentialExpiry', 'status'].includes(id));
 
-const VIEWER_FILTER_FIELDS = [createFilterField.search({ placeholder: 'Search name' }), ...FILTER_FIELDS.slice(2)];
+const VIEWER_FILTER_FIELDS = [createFilterField.search({ placeholder: 'Search name or ID' }), ...FILTER_FIELDS.slice(2)];
 
 export function StaffListView() {
   const { canManage } = useFacilityAccess();

@@ -10,8 +10,8 @@ import { listResponse } from './mock-list';
 import { MockApiError } from './mock-error';
 import { createRequest } from './mock-workforce';
 import { notifyStaff, getActiveAlerts } from './mock-alerts';
-import { addDays, getToday, getWeekStart, createSchedule, getAvailabilityKey } from './mock-schedule';
-import { toStaff, findById, getIssue, toRequest, toTimesheet, logActivity, describeShift, findEditableSlot, getCredentialsDue } from './mock-facility-helpers';
+import { addDays, getToday, worksOn, getWeekStart, getShiftStart, setAssignment, createSchedule, getAvailabilityKey } from './mock-schedule';
+import { toStaff, findById, getIssue, toRequest, toTimesheet, logActivity, describeShift, getLateWindow, findEditableSlot, getCredentialsDue } from './mock-facility-helpers';
 
 const ROUTES = API_ROUTES.FACILITY_ADMIN;
 const ID = ':id';
@@ -129,6 +129,7 @@ const getAvailability = ({ params: [id], session }) => {
   const getStatus = (slots, date, shift) => {
     if (slots.some((slot) => slot.staffId === id && slot.shift === shift)) return AVAILABILITY.BOOKED;
     if (schedule.timeOff.some((item) => item.staffId === id && item.date === date && item.shift === shift)) return AVAILABILITY.TIME_OFF;
+    if (!worksOn(person, date)) return AVAILABILITY.DAY_OFF;
     return person.unavailable?.includes(getAvailabilityKey(date, shift)) ? AVAILABILITY.OFF : AVAILABILITY.FREE;
   };
 
@@ -166,7 +167,8 @@ const getEmployeeApp = ({ params: [id], session }) => {
     .map((slot) => ({
       id: slot.id,
       shift: schedule.toShift(slot),
-      startHour: facility.staffing.dayShiftStart + facility.staffing.shiftLengths.slice(0, slot.shift).reduce((sum, hours) => sum + hours, 0),
+      startHour: getShiftStart(facility.staffing, slot.shift) / 60,
+      isWaiting: schedule.isWaiting(slot),
       hasRequest: requests.some(({ slotId, status }) => slotId === slot.id && status === REQUEST_STATUS.PENDING),
       canRequestTimeOff: slot.date > getToday() && !getIssue(facility, schedule, { type: REQUEST_TYPES.PTO, staffId: id, slotId: slot.id }),
       canLogTime: slot.date <= getToday() && !facility.timesheets.some(({ staffId, slotId }) => staffId === id && slotId === slot.id),
@@ -184,6 +186,22 @@ const getEmployeeApp = ({ params: [id], session }) => {
       timeRecordCount: facility.timesheets.filter(({ staffId }) => staffId === id).length,
     },
   };
+};
+
+const replyToShift = ({ params: [id], body: { slotId, isAccepted }, session: { facility } }) => {
+  const person = findPerson({ facility }, id);
+  const schedule = createSchedule(facility);
+  const slot = findEditableSlot(schedule, slotId);
+  if (slot.staffId !== id || slot.isDraft || !schedule.isWaiting(slot)) throw new MockApiError(409, 'This shift is no longer waiting for a reply');
+
+  if (isAccepted) {
+    setAssignment(facility, slot, { isWaiting: false });
+  } else {
+    setAssignment(facility, slot, { staffId: null, declinedIds: [...(slot.declinedIds ?? []), id] });
+    notifyStaff(facility, slotId);
+  }
+  logActivity({ facility, user: person }, `${isAccepted ? 'Accepted' : 'Declined'} a shift, ${describeShift(slot)}`);
+  return { data: { isAccepted } };
 };
 
 const requestTimeOff = ({ params: [id], body: { slotId, reason = '' }, session }) => {
@@ -207,10 +225,12 @@ const toMinutes = (time) => {
   return hours * 60 + minutes;
 };
 
-const getException = (lateMinutes, workedMinutes, scheduledMinutes) => {
-  if (lateMinutes > 0) return `${lateMinutes} min late`;
+/** Minutes missed inside the late window are forgiven, so they don't count as a short shift either. */
+const getException = ({ lateMinutes, lateWindow, workedMinutes, scheduledMinutes }) => {
+  if (lateMinutes > lateWindow) return `${lateMinutes} min late`;
   if (workedMinutes > scheduledMinutes) return `${workedMinutes - scheduledMinutes} min extra`;
-  return workedMinutes < scheduledMinutes ? `${scheduledMinutes - workedMinutes} min short` : '';
+  const shortMinutes = scheduledMinutes - workedMinutes;
+  return shortMinutes > Math.max(lateMinutes, 0) ? `${shortMinutes} min short` : '';
 };
 
 const logTime = ({ params: [id], body: { slotId, clockIn, clockOut, breakMinutes }, session }) => {
@@ -220,9 +240,8 @@ const logTime = ({ params: [id], body: { slotId, clockIn, clockOut, breakMinutes
   if (slot?.staffId !== id) throw new MockApiError(409, 'This shift is no longer assigned to them');
   if (facility.timesheets.some((record) => record.staffId === id && record.slotId === slotId)) throw new MockApiError(409, 'Hours for this shift were already sent');
 
-  const { dayShiftStart, shiftLengths } = facility.staffing;
-  const scheduledHours = shiftLengths[slot.shift];
-  const startMinutes = (dayShiftStart + shiftLengths.slice(0, slot.shift).reduce((sum, hours) => sum + hours, 0)) * 60;
+  const scheduledHours = facility.staffing.shiftLengths[slot.shift];
+  const startMinutes = getShiftStart(facility.staffing, slot.shift);
   const workedMinutes = ((toMinutes(clockOut) - toMinutes(clockIn) + DAY_MINUTES) % DAY_MINUTES) - breakMinutes;
   if (workedMinutes <= 0) throw new MockApiError(400, 'Check both times and the break length');
 
@@ -236,8 +255,10 @@ const logTime = ({ params: [id], body: { slotId, clockIn, clockOut, breakMinutes
     scheduledHours,
     workedHours: Number((workedMinutes / 60).toFixed(2)),
     status: TIMESHEET_STATUS.PENDING,
-    exception: getException(lateMinutes, workedMinutes, scheduledHours * 60),
-    clock: `${clockIn} to ${clockOut}${breakMinutes ? `, ${breakMinutes} min break` : ''}`,
+    exception: getException({ lateMinutes, workedMinutes, lateWindow: getLateWindow(facility), scheduledMinutes: scheduledHours * 60 }),
+    clockIn,
+    clockOut,
+    breakMinutes,
     note: '',
   });
   logActivity({ facility, user: person }, `Submitted hours, ${describeShift(slot)}`);
@@ -264,7 +285,7 @@ const getAttendance = ({ query: { week }, session: { facility } }) => {
 };
 
 const getStaffOptions = ({ session: { facility } }) => ({
-  data: facility.staff.map(({ _id, name, role, isInvited = false }) => ({ _id, name, role, isInvited })).sort((a, b) => a.name.localeCompare(b.name)),
+  data: facility.staff.map(({ _id, name, role, customQualification, isInvited = false }) => ({ _id, name, role, customQualification, isInvited })).sort((a, b) => a.name.localeCompare(b.name)),
 });
 
 export const facilityToolRoutes = [
@@ -281,6 +302,7 @@ export const facilityToolRoutes = [
   { method: 'GET', path: ROUTES.STAFF_AVAILABILITY(ID), handler: getAvailability },
   { method: 'PUT', path: ROUTES.STAFF_AVAILABILITY(ID), handler: updateAvailability },
   { method: 'GET', path: ROUTES.STAFF_APP(ID), handler: getEmployeeApp },
+  { method: 'POST', path: ROUTES.STAFF_SHIFT_REPLY(ID), handler: replyToShift },
   { method: 'POST', path: ROUTES.STAFF_TIME_OFF(ID), handler: requestTimeOff },
   { method: 'POST', path: ROUTES.STAFF_TIME_RECORDS(ID), handler: logTime },
   { method: 'GET', path: ROUTES.ATTENDANCE, handler: getAttendance },

@@ -49,6 +49,11 @@ export const HOURS_PER_DAY = 24;
 
 export const DEFAULT_SHIFT_LENGTHS = [8, 8, 8];
 
+/** Minutes after a shift starts before a clock-in counts as late. */
+export const DEFAULT_LATE_WINDOW = 10;
+
+export const MAX_LATE_WINDOW = 120;
+
 export const PAY_PERIOD_OPTIONS = [7, 14];
 
 export const CHARGE_NURSE_OPTIONS = [0, 1, 2, 3];

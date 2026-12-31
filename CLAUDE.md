@@ -46,7 +46,7 @@ The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are 
 ## Conventions
 
 - Clean, small components. Comment only what the code can't say.
-- Anything used more than once becomes a reusable component. Check these first: `PageHeader`, `DataTable`, `StatCardGrid`, `ChartCard`, `SegmentedControl`, `RadialGauge`, `AnimateNumber`, `AnimatedBar`, `IconTile`, `InitialsAvatar`, `CoverageMeter`, `StatusLabel`, `InfoRow`, `ListItemRow`, `ErrorContent`, `RefreshButton`, `Field.*`.
+- Anything used more than once becomes a reusable component. Check these first: `PageHeader`, `DataTable`, `StatCardGrid`, `ChartCard`, `SegmentedControl`, `RadialGauge`, `AnimateNumber`, `AnimatedBar`, `IconTile`, `InitialsAvatar`, `CoverageMeter`, `StatusLabel`, `InfoRow`, `ListItemRow`, `ErrorContent`, `RefreshButton`, `Field.*` (`Field.ToggleGroup` for picking several short options).
 - Every page uses `PageHeader` with `onRefresh` and `isRefreshing`, which puts the animated refresh icon beside the title.
 - List tables use `useDataTable` with `defaultDense: true` and keep rows to one line.
 - The Super Admin is the product owner. Never mention that role on the landing page or in anything facility teams see. The landing page links to admin sign-in only from its navbar.
@@ -89,10 +89,15 @@ There is no backend yet, and none should be built: screens use mock data only. `
 - Care type, shifts and floors lock once a facility has staff.
 - Changing an account's email replaces it with a new pending invitation.
 - Operations and dashboard coverage include active facilities only.
-- An employee can take a shift only if qualified, allowed in that unit, holding a valid credential, free that day and not on approved time off.
+- An employee can take a shift only if qualified, allowed in that unit, holding a valid credential, available that weekday, free that day and not on approved time off.
 - Going over 40 hours in a week creates an overtime request. Only the Director decides it; the Facility Admin publishes it once approved.
 - Schedule changes are drafts until published, except call-outs and removals, which open the position at once. Past shifts are read-only.
+- A shift the admin assigns waits for the employee to accept it once published; Coverage lists these under Waiting. Volunteers, pickups and swaps already agreed, so they skip it. Declining reopens the shift, alerts the pool and blocks that person from it.
 - Approving a pickup or swap creates drafts; approving time off opens the shift.
 - A call-out or approved time off alerts the backup pool first, then everyone else who qualifies. Filling the shift closes its alerts.
+- Employee IDs are unique within a facility and generated when left blank. Preferred shifts are a hint when picking cover, never a block.
+- A qualification outside the list is stored as `STAFF_ROLES.OTHER` plus `customQualification`; show it with `getQualification`. Shifts only need the listed roles, so these employees can't be assigned.
 - Invited employees can't be scheduled until they accept. Shifts marked unavailable block assignment.
+- A clock-in is late only after the facility's late window (default 10 minutes, set in Facility settings). The check runs when hours are logged, so changing it doesn't alter earlier records.
+- Timesheets store `clockIn` and `clockOut` as 24-hour `HH:mm` (`clockOut` is null when missing); show them with `formatClockTime`.
 - Shift lengths must total 24 hours. A floor with assignments or records can't be deleted.

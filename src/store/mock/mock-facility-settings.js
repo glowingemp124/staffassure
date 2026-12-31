@@ -1,14 +1,14 @@
 import dayjs from 'dayjs';
 
 import { uuidv4 } from 'src/utils/uuidv4';
-import { getFloorLabel, isSameFloorName, getUnitCareTypes } from 'src/utils/facility';
+import { pluralize, getFloorLabel, isSameFloorName, getUnitCareTypes } from 'src/utils/facility';
 
 import { ROLES } from 'src/constants/roles';
 import { HOURS_PER_DAY, CARE_TYPE_LABELS, INVITATION_STATUS } from 'src/constants/facility';
 
 import { API_ROUTES } from '../apiRoutes';
 import { MockApiError } from './mock-error';
-import { logActivity } from './mock-facility-helpers';
+import { logActivity, getLateWindow } from './mock-facility-helpers';
 import { addFloor, updateFloor, removeFloor, isFloorInUse } from './mock-floors';
 
 const ROUTES = API_ROUTES.FACILITY_ADMIN;
@@ -19,7 +19,7 @@ const getSettings = ({ session: { facility } }) => {
   const { _id, name, careType, address, phone, email, staffing, floors, permissions } = facility;
   return {
     data: {
-      facility: { _id, name, careType, address, phone, email, staffing, floors },
+      facility: { _id, name, careType, address, phone, email, floors, staffing: { ...staffing, lateWindowMinutes: getLateWindow(facility) } },
       director: findAccount(facility, ROLES.FACILITY_DIRECTOR),
       supervisor: findAccount(facility, ROLES.FACILITY_SUPERVISOR),
       permissions,
@@ -80,6 +80,12 @@ const updateShifts = ({ body: { dayShiftStart, shiftLengths }, session }) => {
   return { data: session.facility.staffing };
 };
 
+const updateLateWindow = ({ body: { lateWindowMinutes }, session }) => {
+  session.facility.staffing = { ...session.facility.staffing, lateWindowMinutes };
+  logActivity(session, `Set the late window to ${pluralize(lateWindowMinutes, 'minute')}`);
+  return { data: session.facility.staffing };
+};
+
 const updateTimeOff = ({ body: { ptoCountsTowardLimit, prnEligibleForPto }, session }) => {
   session.facility.staffing = { ...session.facility.staffing, ptoCountsTowardLimit, prnEligibleForPto };
   logActivity(session, 'Updated the time off rules');
@@ -129,6 +135,7 @@ export const facilitySettingsRoutes = [
   { method: 'PUT', path: ROUTES.SETTINGS_FLOOR(ID), handler: editFloor },
   { method: 'DELETE', path: ROUTES.SETTINGS_FLOOR(ID), handler: deleteFloor },
   { method: 'PUT', path: ROUTES.SETTINGS_SHIFTS, handler: updateShifts },
+  { method: 'PUT', path: ROUTES.SETTINGS_LATE_WINDOW, handler: updateLateWindow },
   { method: 'PUT', path: ROUTES.SETTINGS_TIME_OFF, handler: updateTimeOff },
   { method: 'PUT', path: ROUTES.SETTINGS_PERMISSIONS, handler: updatePermissions },
   { method: 'POST', path: ROUTES.SETTINGS_DIRECTOR, handler: inviteDirector },

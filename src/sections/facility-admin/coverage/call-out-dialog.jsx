@@ -18,10 +18,12 @@ import { handleApiError } from 'src/utils/errorHandler';
 import { formatShiftPlace } from 'src/utils/workforce';
 
 import { SHIFTS } from 'src/constants/facility';
-import { SLOT_STATUS, CALL_OUT_REASONS } from 'src/constants/workforce';
+import { CALL_OUT_REASONS, PUBLISHED_STATUSES } from 'src/constants/workforce';
 import { useGetScheduleQuery, useRecordCallOutMutation } from 'src/store/api/facility-admin-api';
 
 import { toast } from 'src/components/snackbar';
+
+import { CallOutReasonField } from '../components';
 
 export function CallOutDialog({ onClose }) {
   const [date, setDate] = useState(today('YYYY-MM-DD'));
@@ -32,7 +34,7 @@ export function CallOutDialog({ onClose }) {
   const [recordCallOut, { isLoading }] = useRecordCallOutMutation();
 
   const slots = (data?.slots ?? []).filter(
-    ({ shift, status, isPast, ...slot }) => shift.date === date && slot.shiftIndex === shiftIndex && status === SLOT_STATUS.PUBLISHED && !isPast
+    ({ shift, status, isPast, ...slot }) => shift.date === date && slot.shiftIndex === shiftIndex && PUBLISHED_STATUSES.includes(status) && !isPast
   );
   const selectedId = slots.some(({ id }) => id === slotId) ? slotId : '';
 
@@ -80,20 +82,14 @@ export function CallOutDialog({ onClose }) {
               </MenuItem>
             ))}
           </TextField>
-          <TextField select fullWidth label="Reason" value={reason} onChange={(event) => setReason(event.target.value)}>
-            {CALL_OUT_REASONS.map((item) => (
-              <MenuItem key={item} value={item}>
-                {item}
-              </MenuItem>
-            ))}
-          </TextField>
+          <CallOutReasonField value={reason} onChange={setReason} />
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>
           Cancel
         </Button>
-        <LoadingButton variant="contained" color="primary" loading={isLoading} disabled={!selectedId} onClick={handleSubmit}>
+        <LoadingButton variant="contained" color="primary" loading={isLoading} disabled={!selectedId || !reason.trim()} onClick={handleSubmit}>
           Record call-out
         </LoadingButton>
       </DialogActions>
