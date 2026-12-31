@@ -8,8 +8,8 @@ Staffing and scheduling platform for assisted living (AL) and memory care (MC) f
 | --- | --- | --- |
 | Super Admin | Creates facilities and invites their accounts | Built |
 | Facility Admin | Runs one facility end to end | Built |
-| Facility Director | Schedule, requests and overtime decisions | Planned |
-| Facility Supervisor | Day-to-day schedule, limited permissions | Planned |
+| Facility Director | Decides overtime; views schedule, coverage and staff | Built |
+| Facility Supervisor | Views schedule and coverage; records call-outs and decides requests if permitted | Built |
 
 Roadmap: `docs/PLAN.md`.
 
@@ -32,6 +32,7 @@ Vite, React 18, JavaScript, MUI 5 (Minimal UI kit), Redux Toolkit with RTK Query
 - `src/constants`: app details, roles, facility and dashboard options
 - `src/pages`: thin route files, `PageMeta` plus one view
 - `src/sections/<role>/<feature>`: views and feature components
+- `src/sections/facility-{director,supervisor}`: only their dashboards; every other page is shared with the Facility Admin
 - `src/sections/profile`: profile, shared by every role
 - `src/sections/dashboard`: dashboard cards shared by every role
 - `src/sections/landing`, `src/layouts/landing`: public landing page at `/`
@@ -56,9 +57,19 @@ The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are 
 - Date and time fields use the MUI pickers, never native `type="date"` or `type="time"` inputs.
 - Sidebar items match the prototype's menu. The Facility Admin's extra tools live under `/workforce-tools` as tabs, opened from the dashboard; don't add them to the sidebar.
 - Phone numbers use `Field.Phone` (country picker), are stored in E.164 format and displayed with `formatPhone`.
+- Pages shared by facility roles take permissions and paths from `useFacilityAccess`, never from `paths.facilityAdmin` or a role check. The menu leaves out pages a role has no path for.
 - Every screen must work on mobile and in dark mode. Take colours from the theme: charts use `primary`; red, amber and green are for status only.
 - Animate with framer-motion's `m.*` and respect reduced motion.
 - The prototype (`AL_MC_Final_Prototype.html`) defines features and business rules, not visual design.
+
+## Brand
+
+From the client's "Deep Evergreen" kit. Colours live in `src/theme/core/colors.json`, artwork in `public/brand`, and browser and app icons in `public`.
+
+- Logo: always use `Logo` (`isSingle` for the symbol). It switches to the reversed wordmark in dark mode; pass `onDark` on surfaces that are always dark. Never recolour, stretch, shadow or retype it, and keep it on white, ivory or graphite.
+- Teal `#225F5E` is `primary` and graphite `#282D30` is the text and dark surface colour. Bronze `#B98E78` is `secondary`, for accents only. Ivory `#F8F4EC` is `background.neutral`, the light page background.
+- The brand teal is too dark to read on graphite, so dark mode uses the lighter `primaryOnDark`.
+- Manrope is the only typeface.
 
 ## Data and auth
 
@@ -67,7 +78,8 @@ There is no backend yet, and none should be built: screens use mock data only. `
 - Endpoints: `src/store/apiRoutes.js`. Request and response shapes: `src/store/mock/mock-handlers.js`.
 - Success is `{ data, meta? }`. Errors are `{ message, errors: { field: message } }`.
 - Facility teams sign in at `/sign-in`, Super Admins at `/admin/sign-in`; each rejects the other's accounts. Reset pages follow the same split. Inside auth pages take paths from `useAuthPortal`, never from `paths.auth` directly.
-- Development logins, password `Admin@123`: `superadmin@staffassure.com` (Super Admin), `dana@willow.example` (Facility Admin). Prefilled through `VITE_LOGIN_*` and `VITE_FACILITY_LOGIN_*`. Never set those for production; they ship in the bundle.
+- Demo logins, password `Admin@123`: `superadmin@staffassure.com` (Super Admin), `dana@`, `evelyn@` and `lucas@willow.example` (Facility Admin, Director, Supervisor). `/sign-in` offers the three facility roles through `DemoRolePicker`, only while mock data is on. `/admin/sign-in` is prefilled through `VITE_LOGIN_*`; never set those for production, because they ship in the bundle.
+- Each mock route lists the `roles` that may call it. Facility routes default to the Facility Admin.
 - `demoCode` in the forgot-password response shows the verification code on screen. Only the mock may return it. A real API must never do so, because anyone could then reset any account.
 
 ## Business rules

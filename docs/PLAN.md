@@ -30,15 +30,18 @@ Remaining: add an invitation acceptance page so invited accounts can set a passw
 - Workforce tools, opened from the dashboard as in the prototype: onboarding, backup alerts, mobile preview, availability, credentials, attendance, supervisor permissions, shift lengths
 - Activity and profile
 
-## 3. Facility Director
+## 3. Facility Director (built on mock data)
 
-- Schedule, requests and overtime decisions for the facility
+- Dashboard: overtime decisions, vacancies, call-outs and coverage for a chosen date
+- Overtime: approve or decline with a note; the Facility Admin then publishes it
+- Schedule, coverage and staff, view only
+- No requests, timesheets, facility settings or activity log
 
-## 4. Facility Supervisor
+## 4. Facility Supervisor (built on mock data)
 
-- Day-to-day schedule view, with call-outs and request decisions when permitted
-
-Roles 3 and 4 reuse the Facility Admin sections with permission checks.
+- Dashboard: coverage watch, vacancies, call-outs and coverage for a chosen date
+- Schedule and coverage, view only
+- Records call-outs and decides requests when the Facility Admin allows it
 
 ## Decisions
 

@@ -19,13 +19,17 @@ import { toast } from 'src/components/snackbar';
 import { InfoRow } from 'src/components/info-row';
 import { StatusLabel } from 'src/components/status-label';
 
+import { useFacilityAccess } from 'src/auth/hooks';
+
 const APPROVAL_EFFECT = {
   [REQUEST_TYPES.PICKUP]: 'Approving adds this person to the shift as a draft.',
   [REQUEST_TYPES.PTO]: 'Approving opens the shift so you can find cover.',
+  [REQUEST_TYPES.OVERTIME]: 'Approving lets the Facility Admin publish this shift.',
   [REQUEST_TYPES.SWAP]: 'Both people qualify. Approving swaps them as two drafts.',
 };
 
 export function RequestDialog({ request, onClose }) {
+  const { canManage, canDecideRequests, canDecideOvertime } = useFacilityAccess();
   const [note, setNote] = useState('');
   const [isApproving, setIsApproving] = useState(false);
   const [decide, { isLoading: isDeciding }] = useDecideRequestMutation();
@@ -34,8 +38,9 @@ export function RequestDialog({ request, onClose }) {
   const { _id, type, status, staffName, partnerName, shift, otherShift, weekHours, nextWeekHours, reason, issue } = request;
   const isOvertime = type === REQUEST_TYPES.OVERTIME;
   const isPending = status === REQUEST_STATUS.PENDING;
-  const canDecide = isPending && !isOvertime;
-  const canFinalize = isOvertime && status === REQUEST_STATUS.APPROVED;
+  const canDecide = isPending && (isOvertime ? canDecideOvertime : canDecideRequests);
+  const isApprovedOvertime = isOvertime && status === REQUEST_STATUS.APPROVED;
+  const canFinalize = canManage && isApprovedOvertime;
 
   const save = async (mutation, message) => {
     try {
@@ -57,6 +62,7 @@ export function RequestDialog({ request, onClose }) {
     if (canDecide) return { severity: 'info', text: APPROVAL_EFFECT[type] };
     if (isOvertime && isPending) return { severity: 'info', text: 'Only the Facility Director can decide overtime.' };
     if (canFinalize) return { severity: 'success', text: 'The director approved this. Publish it to put it on the schedule.' };
+    if (isApprovedOvertime) return { severity: 'success', text: 'Approved. The Facility Admin can now publish it.' };
     return null;
   };
 

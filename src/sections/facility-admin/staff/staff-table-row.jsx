@@ -2,7 +2,6 @@ import Link from '@mui/material/Link';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 
-import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
@@ -14,17 +13,20 @@ import { ListItemRow } from 'src/components/list-item-row';
 import { StatusLabel } from 'src/components/status-label';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 
+import { useFacilityAccess } from 'src/auth/hooks';
+
 export function StaffTableRow({ person, onEdit, isListItem }) {
   const router = useRouter();
+  const { paths, canManage } = useFacilityAccess();
   const { _id, name, role, homeUnitName, employmentType, weekHours, credentialExpiry, status } = person;
-  const detailsPath = paths.facilityAdmin.staff.details(_id);
+  const detailsPath = paths.staff.details(_id);
 
-  const statusLabel = <StatusLabel status={status} options={CREDENTIAL_STATUS_OPTIONS} />;
+  const statusLabel = canManage && <StatusLabel status={status} options={CREDENTIAL_STATUS_OPTIONS} />;
   const actions = (
     <GenericTableRowActions
       actions={[
         { key: 'view', icon: 'solar:eye-bold', tooltip: 'View profile', onClick: () => router.push(detailsPath) },
-        { key: 'edit', icon: 'solar:pen-bold', tooltip: 'Edit employee', onClick: onEdit },
+        ...(canManage ? [{ key: 'edit', icon: 'solar:pen-bold', tooltip: 'Edit employee', onClick: onEdit }] : []),
       ]}
     />
   );
@@ -53,8 +55,8 @@ export function StaffTableRow({ person, onEdit, isListItem }) {
       <TableCell sx={{ color: 'text.secondary' }}>{homeUnitName}</TableCell>
       <TableCell>{EMPLOYMENT_TYPE_LABELS[employmentType]}</TableCell>
       <TableCell>{weekHours}h</TableCell>
-      <TableCell>{fDate(credentialExpiry)}</TableCell>
-      <TableCell>{statusLabel}</TableCell>
+      {canManage && <TableCell>{fDate(credentialExpiry)}</TableCell>}
+      {canManage && <TableCell>{statusLabel}</TableCell>}
       <TableCell>{actions}</TableCell>
     </TableRow>
   );

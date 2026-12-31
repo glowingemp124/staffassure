@@ -1,5 +1,4 @@
 import dayjs from 'dayjs';
-import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -10,10 +9,9 @@ import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
-import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
-import { fDate, today } from 'src/utils/format-time';
+import { fDate } from 'src/utils/format-time';
 
 import { varAlpha } from 'src/theme/styles';
 import { useGetDailyCoverageQuery } from 'src/store/api/facility-admin-api';
@@ -22,17 +20,19 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { ErrorContent } from 'src/components/error-content';
 
-export function DailyCoverageCard() {
-  const [date, setDate] = useState(today('YYYY-MM-DD'));
+import { useFacilityAccess } from 'src/auth/hooks';
+
+export function DailyCoverageCard({ date, onDateChange }) {
+  const { paths } = useFacilityAccess();
   const { data, error, isFetching, refetch } = useGetDailyCoverageQuery(date);
 
-  const moveDate = (days) => setDate(dayjs(date).add(days, 'day').format('YYYY-MM-DD'));
+  const moveDate = (days) => onDateChange(dayjs(date).add(days, 'day').format('YYYY-MM-DD'));
 
   const renderCell = (unit, { filled, total }, shift) => (
     <ButtonBase
       key={shift}
       component={RouterLink}
-      href={`${paths.facilityAdmin.schedule}?date=${date}&shift=${shift}&unit=${unit.id}`}
+      href={`${paths.schedule}?date=${date}&shift=${shift}&unit=${unit.id}`}
       aria-label={`${unit.name}, ${data.shifts[shift].name}: ${filled} of ${total} filled`}
       sx={{
         height: 40,

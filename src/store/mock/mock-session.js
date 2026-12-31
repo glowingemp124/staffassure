@@ -9,8 +9,6 @@ import { MOCK_PASSWORD, MOCK_SUPER_ADMIN } from './mock-user';
 
 const ACCOUNT_TOKEN_PREFIX = 'mock-account-token:';
 
-const FACILITY_ROLES_WITH_DASHBOARD = [ROLES.FACILITY_ADMIN];
-
 export const toBasicInfo = ({ _id, name, email, phone = '', photoURL = '' }) => ({ _id, name, email, phone, photoURL });
 
 const findAccount = (matches) => {
@@ -49,7 +47,6 @@ export const signIn = ({ email, password, portal }) => {
   const { facility, account } = match;
   if (account.status !== INVITATION_STATUS.ACCEPTED) throw new MockApiError(403, 'Accept your invitation before signing in');
   if (!facility.isActive) throw new MockApiError(403, `This facility is deactivated. Contact ${APP.NAME} support.`);
-  if (!FACILITY_ROLES_WITH_DASHBOARD.includes(account.role)) throw new MockApiError(403, 'The dashboard for your role isn’t available yet');
 
   return { role: account.role, token: ACCOUNT_TOKEN_PREFIX + account._id, basicInfo: toBasicInfo(account), facility: { _id: facility._id, name: facility.name } };
 };

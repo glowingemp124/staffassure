@@ -21,7 +21,7 @@ import { sumShifts, getFillRate, findCurrentShift } from './utils';
 
 const SHIFT_ICONS = ['solar:sun-2-bold-duotone', 'solar:sunset-bold-duotone', 'solar:moon-stars-bold-duotone'];
 
-export function TodayShiftsCard({ shiftBoard, subheader, href, isLoading }) {
+export function TodayShiftsCard({ title = 'Today’s shifts', shiftBoard, subheader, href, isLoading }) {
   const now = useNow();
   const shifts = shiftBoard?.shifts ?? [];
   const current = findCurrentShift(shifts, now);
@@ -37,11 +37,9 @@ export function TodayShiftsCard({ shiftBoard, subheader, href, isLoading }) {
           {shift === current ? (
             <Label color="success">On now</Label>
           ) : (
-            shift.startsAt && (
-              <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
-                {dayjs(shift.startsAt).format('h A')}–{dayjs(shift.endsAt).format('h A')}
-              </Typography>
-            )
+            <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
+              {shift.startsAt ? `${dayjs(shift.startsAt).format('h A')}–${dayjs(shift.endsAt).format('h A')}` : shift.time}
+            </Typography>
           )}
           <Typography variant="subtitle2" sx={{ pl: 1, ml: 'auto !important', whiteSpace: 'nowrap' }}>
             {shift.filled} / {shift.total}
@@ -55,7 +53,7 @@ export function TodayShiftsCard({ shiftBoard, subheader, href, isLoading }) {
   return (
     <Card sx={{ display: 'flex', flexDirection: 'column' }}>
       <CardHeader
-        title="Today’s shifts"
+        title={title}
         subheader={subheader}
         action={
           <Button component={RouterLink} href={href} size="small">

@@ -16,8 +16,15 @@ const PHONE_STYLES = {
     '& .MuiCardHeader-action > .MuiButton-text': { minWidth: 0, marginRight: -4 },
   }),
   MuiCardContent: () => ({ padding: 16, '&:last-child': { paddingBottom: 16 } }),
-  MuiOutlinedInput: () => ({
+  MuiOutlinedInput: (theme) => ({
     '& .MuiOutlinedInput-input': { fontSize: 14 },
+    // The endless transition keeps the browser's autofill colour from ever showing.
+    '&& .MuiOutlinedInput-input:-webkit-autofill': {
+      WebkitBoxShadow: 'none',
+      WebkitTextFillColor: theme.vars.palette.text.primary,
+      caretColor: theme.vars.palette.text.primary,
+      transition: 'background-color 99999s',
+    },
     '&:not(.MuiInputBase-sizeSmall):not(.MuiInputBase-multiline) .MuiOutlinedInput-input': { paddingTop: 12, paddingBottom: 12 },
     '& .MuiOutlinedInput-notchedOutline legend': { fontSize: '0.82em' },
   }),
@@ -52,7 +59,7 @@ export const withPhoneStyles = (components) =>
       ...result,
       [name]: {
         ...result[name],
-        variants: [...(result[name]?.variants ?? []), { props: alwaysMatch, style: ({ theme }) => ({ [theme.breakpoints.down('sm')]: getStyle() }) }],
+        variants: [...(result[name]?.variants ?? []), { props: alwaysMatch, style: ({ theme }) => ({ [theme.breakpoints.down('sm')]: getStyle(theme) }) }],
       },
     }),
     components

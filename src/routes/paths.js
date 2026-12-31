@@ -16,6 +16,8 @@ const ROOTS = {
   ADMIN_DASHBOARD: '/admin-dashboard',
   SUPER_ADMIN_DASHBOARD: '/super-admin-dashboard',
   FACILITY_ADMIN_DASHBOARD: '/facility-admin-dashboard',
+  FACILITY_DIRECTOR_DASHBOARD: '/facility-director-dashboard',
+  FACILITY_SUPERVISOR_DASHBOARD: '/facility-supervisor-dashboard',
 };
 
 // ----------------------------------------------------------------------
@@ -143,6 +145,24 @@ export const paths = {
     timesheets: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/timesheets`,
     activity: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/activity`,
     profile: `${ROOTS.FACILITY_ADMIN_DASHBOARD}/profile`,
+  },
+  facilityDirector: {
+    root: ROOTS.FACILITY_DIRECTOR_DASHBOARD,
+    schedule: `${ROOTS.FACILITY_DIRECTOR_DASHBOARD}/schedule`,
+    coverage: `${ROOTS.FACILITY_DIRECTOR_DASHBOARD}/coverage`,
+    overtime: `${ROOTS.FACILITY_DIRECTOR_DASHBOARD}/overtime`,
+    staff: {
+      root: `${ROOTS.FACILITY_DIRECTOR_DASHBOARD}/staff`,
+      details: (id) => `${ROOTS.FACILITY_DIRECTOR_DASHBOARD}/staff/${id}`,
+    },
+    profile: `${ROOTS.FACILITY_DIRECTOR_DASHBOARD}/profile`,
+  },
+  facilitySupervisor: {
+    root: ROOTS.FACILITY_SUPERVISOR_DASHBOARD,
+    schedule: `${ROOTS.FACILITY_SUPERVISOR_DASHBOARD}/schedule`,
+    coverage: `${ROOTS.FACILITY_SUPERVISOR_DASHBOARD}/coverage`,
+    requests: `${ROOTS.FACILITY_SUPERVISOR_DASHBOARD}/requests`,
+    profile: `${ROOTS.FACILITY_SUPERVISOR_DASHBOARD}/profile`,
   },
   // DASHBOARD
   dashboard: {

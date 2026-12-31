@@ -12,4 +12,11 @@ export const ROLE_LABELS = {
   [ROLES.FACILITY_SUPERVISOR]: 'Facility Supervisor',
 };
 
+/** For tight spaces where the facility context is already clear. */
+export const FACILITY_ROLE_SHORT_LABELS = {
+  [ROLES.FACILITY_ADMIN]: 'Admin',
+  [ROLES.FACILITY_DIRECTOR]: 'Director',
+  [ROLES.FACILITY_SUPERVISOR]: 'Supervisor',
+};
+
 export const FACILITY_ROLES = [ROLES.FACILITY_ADMIN, ROLES.FACILITY_DIRECTOR, ROLES.FACILITY_SUPERVISOR];

@@ -23,7 +23,7 @@ export function LandingHeader() {
       }}
     >
       <Container maxWidth="xl" sx={{ gap: { xs: 1, sm: 2 }, display: 'flex', alignItems: 'center', height: { xs: 60, sm: 72 } }}>
-        <Logo href="/" onClick={scrollToTop} sx={{ '@media (max-width: 389px)': { '& > span': { display: 'none' } } }} />
+        <Logo href="/" onClick={scrollToTop} compactBelow={420} />
 
         <Box component="nav" aria-label="Page sections" sx={{ gap: 4, mx: 'auto', display: { xs: 'none', md: 'flex' } }}>
           {Object.values(LANDING_SECTIONS).map(({ id, label }) => (

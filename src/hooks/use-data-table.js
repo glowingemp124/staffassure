@@ -16,6 +16,7 @@ import {
  * @param {Object} config - Configuration object
  * @param {Function} config.queryHook - RTK Query hook for fetching data
  * @param {Object} config.defaultFilters - Default filter state
+ * @param {Object} config.initialFilters - Filters to start with, when they differ from the defaults
  * @param {Array} config.filterFields - Array of filter field configurations
  * @param {number} config.defaultRowsPerPage - Default rows per page
  * @param {boolean} config.defaultDense - Start with compact rows
@@ -30,6 +31,7 @@ import {
 export function useDataTable({
     queryHook,
     defaultFilters = {},
+    initialFilters = {},
     filterFields = [],
     defaultRowsPerPage = 10,
     defaultDense = false,
@@ -43,7 +45,7 @@ export function useDataTable({
     const table = useTable({ defaultRowsPerPage, defaultDense });
 
     // Filter state - for UI display and non-search filters
-    const filters = useSetState(defaultFilters);
+    const filters = useSetState({ ...defaultFilters, ...initialFilters });
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(0);

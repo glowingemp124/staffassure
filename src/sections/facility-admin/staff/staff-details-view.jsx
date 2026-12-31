@@ -7,7 +7,6 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import CardContent from '@mui/material/CardContent';
 
-import { paths } from 'src/routes/paths';
 import { useParams } from 'src/routes/hooks';
 
 import { useBoolean } from 'src/hooks/use-boolean';
@@ -30,11 +29,14 @@ import { EmptyContent } from 'src/components/empty-content';
 import { ErrorContent } from 'src/components/error-content';
 import { LoadingScreen } from 'src/components/loading-screen';
 
+import { useFacilityAccess } from 'src/auth/hooks';
+
 import { StaffFormDialog } from './staff-form-dialog';
 
 export function StaffDetailsView() {
   const { id } = useParams();
   const form = useBoolean();
+  const { paths, canManage } = useFacilityAccess();
   const { data: person, error, isLoading, isFetching, refetch } = useGetStaffMemberQuery(id);
 
   const renderContent = () => {
@@ -68,10 +70,14 @@ export function StaffDetailsView() {
                 <InfoRow label="Employment" value={EMPLOYMENT_TYPE_LABELS[person.employmentType]} />
                 <InfoRow label="Home unit" value={person.homeUnitName} />
                 <InfoRow label="Works in other units" value={person.canFloat ? 'Yes' : 'No'} />
-                <InfoRow label="Backup pool" value={person.inBackupPool ? 'Yes' : 'No'} />
-                <InfoRow label="Credential expires" value={fDate(person.credentialExpiry)} />
-                <InfoRow label="Email" value={person.email} />
-                <InfoRow label="Phone" value={formatPhone(person.phone)} />
+                {canManage && (
+                  <>
+                    <InfoRow label="Backup pool" value={person.inBackupPool ? 'Yes' : 'No'} />
+                    <InfoRow label="Credential expires" value={fDate(person.credentialExpiry)} />
+                    <InfoRow label="Email" value={person.email} />
+                    <InfoRow label="Phone" value={formatPhone(person.phone)} />
+                  </>
+                )}
               </CardContent>
             </Card>
           </Stack>
@@ -105,15 +111,17 @@ export function StaffDetailsView() {
       <PageHeader
         title={person?.name ?? 'Employee'}
         label={
-          person && <StatusLabel status={person.status} options={CREDENTIAL_STATUS_OPTIONS.map((option) => ({ ...option, label: `Credential ${option.label.toLowerCase()}` }))} />
+          canManage && person && <StatusLabel status={person.status} options={CREDENTIAL_STATUS_OPTIONS.map((option) => ({ ...option, label: `Credential ${option.label.toLowerCase()}` }))} />
         }
-        links={[{ name: 'Staff', href: paths.facilityAdmin.staff.root }, { name: person?.name ?? 'Employee' }]}
+        links={[{ name: 'Staff', href: paths.staff.root }, { name: person?.name ?? 'Employee' }]}
         onRefresh={refetch}
         isRefreshing={isFetching}
         action={
-          <Button variant="contained" color="primary" disabled={!person} startIcon={<Iconify icon="solar:pen-bold" />} onClick={form.onTrue}>
-            Edit
-          </Button>
+          canManage && (
+            <Button variant="contained" color="primary" disabled={!person} startIcon={<Iconify icon="solar:pen-bold" />} onClick={form.onTrue}>
+              Edit
+            </Button>
+          )
         }
       />
       {renderContent()}

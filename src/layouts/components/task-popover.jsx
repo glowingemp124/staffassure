@@ -4,26 +4,28 @@ import MenuList from '@mui/material/MenuList';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
-import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { usePopover, CustomPopover } from 'src/components/custom-popover';
 
-const { coverage, requests, alerts, credentials, timesheets } = paths.facilityAdmin;
+import { useFacilityAccess } from 'src/auth/hooks';
 
-const TASKS = [
-  { key: 'openPositions', label: 'Open positions', icon: 'solar:shield-check-bold-duotone', href: coverage },
-  { key: 'pendingRequests', label: 'Requests to review', icon: 'solar:inbox-bold-duotone', href: requests },
-  { key: 'openAlerts', label: 'Backup alerts waiting', icon: 'solar:bell-bing-bold-duotone', href: alerts },
-  { key: 'timesheetsAwaitingReview', label: 'Timesheets to review', icon: 'solar:document-text-bold-duotone', href: timesheets },
-  { key: 'credentialsDue', label: 'Credentials to renew', icon: 'solar:diploma-verified-bold-duotone', href: credentials },
+const getTasks = ({ paths, canDecideRequests, canDecideOvertime }) => [
+  { key: 'pendingOvertime', label: 'Overtime to decide', icon: 'solar:clock-circle-bold-duotone', href: canDecideOvertime && paths.overtime },
+  { key: 'openPositions', label: 'Open positions', icon: 'solar:shield-check-bold-duotone', href: paths.coverage },
+  { key: 'pendingRequests', label: 'Requests to review', icon: 'solar:inbox-bold-duotone', href: canDecideRequests && paths.requests },
+  { key: 'openAlerts', label: 'Backup alerts waiting', icon: 'solar:bell-bing-bold-duotone', href: paths.alerts },
+  { key: 'timesheetsAwaitingReview', label: 'Timesheets to review', icon: 'solar:document-text-bold-duotone', href: paths.timesheets },
+  { key: 'credentialsDue', label: 'Credentials to renew', icon: 'solar:diploma-verified-bold-duotone', href: paths.credentials },
 ];
 
-export function TaskPopover({ counts = {} }) {
+export function TaskPopover() {
+  const access = useFacilityAccess();
+  const { counts = {} } = access;
   const popover = usePopover();
-  const tasks = TASKS.filter(({ key }) => counts[key]);
+  const tasks = getTasks(access).filter(({ key, href }) => href && counts[key]);
 
   return (
     <>

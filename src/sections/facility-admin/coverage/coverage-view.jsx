@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import Button from '@mui/material/Button';
 import TableRow from '@mui/material/TableRow';
@@ -21,6 +22,8 @@ import { StatusLabel } from 'src/components/status-label';
 import { DataTable } from 'src/components/generic-table/data-table';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 import { createFilterField, getDefaultFilters } from 'src/components/generic-table/table-filter-fields';
+
+import { useFacilityAccess } from 'src/auth/hooks';
 
 import { PositionDialog } from '../schedule';
 import { CallOutDialog } from './call-out-dialog';
@@ -45,13 +48,23 @@ const createFilterFields = (units) => [
 const DEFAULT_FILTERS = getDefaultFilters(createFilterFields([]));
 
 export function CoverageView() {
+  const { canManage, canRecordCallOuts } = useFacilityAccess();
+  const [searchParams] = useSearchParams();
   const callOutDialog = useBoolean();
   const [selectedSlot, setSelectedSlot] = useState(null);
   const { data: units } = useGetUnitsQuery();
   const filterFields = useMemo(() => createFilterFields(units ?? []), [units]);
-  const controller = useDataTable({ queryHook: useGetCoverageQuery, defaultFilters: DEFAULT_FILTERS, filterFields, defaultDense: true });
+  const status = COVERAGE_STATUS_OPTIONS.find(({ value }) => value === searchParams.get('status'))?.value;
+  const controller = useDataTable({
+    queryHook: useGetCoverageQuery,
+    defaultFilters: DEFAULT_FILTERS,
+    initialFilters: status && { status },
+    filterFields,
+    defaultDense: true,
+  });
 
-  const renderActions = (slot) => <GenericTableRowActions actions={[{ key: 'open', icon: 'solar:user-plus-bold', tooltip: 'View or fill', onClick: () => setSelectedSlot(slot) }]} />;
+  const openAction = canManage ? { icon: 'solar:user-plus-bold', tooltip: 'View or fill' } : { icon: 'solar:eye-bold', tooltip: 'View details' };
+  const renderActions = (slot) => <GenericTableRowActions actions={[{ key: 'open', ...openAction, onClick: () => setSelectedSlot(slot) }]} />;
 
   const renderRow = ({ _id, slot, status, calledOut }) => (
     <TableRow key={_id} hover>
@@ -86,9 +99,11 @@ export function CoverageView() {
         onRefresh={controller.refetch}
         isRefreshing={controller.isFetching}
         action={
-          <Button variant="contained" color="primary" startIcon={<Iconify icon="solar:phone-calling-bold" />} onClick={callOutDialog.onTrue}>
-            Record call-out
-          </Button>
+          canRecordCallOuts && (
+            <Button variant="contained" color="primary" startIcon={<Iconify icon="solar:phone-calling-bold" />} onClick={callOutDialog.onTrue}>
+              Record call-out
+            </Button>
+          )
         }
       />
 

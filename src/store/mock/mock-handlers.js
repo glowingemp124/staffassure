@@ -298,8 +298,8 @@ const superAdminRoutes = [
 
 export const mockRoutes = [
   ...accountRoutes,
-  ...superAdminRoutes.map((route) => ({ ...route, role: ROLES.SUPER_ADMIN })),
-  ...facilityAdminRoutes.map((route) => ({ ...route, role: ROLES.FACILITY_ADMIN })),
+  ...superAdminRoutes.map((route) => ({ ...route, roles: [ROLES.SUPER_ADMIN] })),
+  ...facilityAdminRoutes.map((route) => ({ roles: [ROLES.FACILITY_ADMIN], ...route })),
 ];
 
 export const runMockHandler = async (route, request) => {

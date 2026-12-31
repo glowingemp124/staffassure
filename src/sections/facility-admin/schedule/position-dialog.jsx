@@ -12,7 +12,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
-import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { handleApiError } from 'src/utils/errorHandler';
@@ -25,14 +24,18 @@ import { toast } from 'src/components/snackbar';
 import { InfoRow } from 'src/components/info-row';
 import { StatusLabel } from 'src/components/status-label';
 
+import { useFacilityAccess } from 'src/auth/hooks';
+
 import { CoverPicker } from './cover-picker';
+import { AvailableStaff } from './available-staff';
 
 const STEPS = { DETAILS: 'details', COVER: 'cover', CALL_OUT: 'callOut', REMOVE: 'remove' };
 
-const getFirstStep = ({ staff, overtime, isPast }) => (staff || overtime || isPast ? STEPS.DETAILS : STEPS.COVER);
+const needsCover = ({ staff, overtime, isPast }) => !staff && !overtime && !isPast;
 
 export function PositionDialog({ slot, onClose }) {
-  const [step, setStep] = useState(() => getFirstStep(slot));
+  const { paths, canManage, canDecideOvertime } = useFacilityAccess();
+  const [step, setStep] = useState(canManage && needsCover(slot) ? STEPS.COVER : STEPS.DETAILS);
   const [reason, setReason] = useState(CALL_OUT_REASONS[0]);
   const [recordCallOut, { isLoading: isRecording }] = useRecordCallOutMutation();
   const [removeAssignment, { isLoading: isRemoving }] = useRemoveAssignmentMutation();
@@ -62,6 +65,11 @@ export function PositionDialog({ slot, onClose }) {
     </Box>
   );
 
+  const getOvertimeMessage = () => {
+    if (overtime.status !== REQUEST_STATUS.APPROVED) return canDecideOvertime ? 'Waiting for your decision.' : 'Waiting for the Facility Director to decide.';
+    return canManage ? 'The director approved this overtime. Publish it from Overtime.' : 'This overtime is approved. The Facility Admin still has to publish it.';
+  };
+
   const renderDetails = () => (
     <>
       <DialogContent>
@@ -73,7 +81,7 @@ export function PositionDialog({ slot, onClose }) {
         {overtime && <InfoRow label="Proposed" value={overtime.name} />}
         {overtime && (
           <Alert severity="info" sx={{ mt: 2 }}>
-            {overtime.status === REQUEST_STATUS.APPROVED ? 'The director approved this overtime. Publish it from Overtime.' : 'Waiting for the Facility Director to decide.'}
+            {getOvertimeMessage()}
           </Alert>
         )}
         {isPast && (
@@ -81,9 +89,10 @@ export function PositionDialog({ slot, onClose }) {
             Past shifts can’t be changed.
           </Alert>
         )}
+        {!canManage && needsCover(slot) && <AvailableStaff slotId={slot.id} />}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-        {staff && !isPast ? (
+        {canManage && staff && !isPast ? (
           <>
             <Button color="error" onClick={() => setStep(STEPS.REMOVE)} sx={{ mr: 'auto' }}>
               Remove
@@ -102,8 +111,8 @@ export function PositionDialog({ slot, onClose }) {
             <Button variant="outlined" color="inherit" onClick={onClose}>
               Close
             </Button>
-            {overtime && (
-              <Button component={RouterLink} href={paths.facilityAdmin.overtime} variant="contained" color="primary">
+            {overtime && paths.overtime && (
+              <Button component={RouterLink} href={paths.overtime} variant="contained" color="primary">
                 View overtime
               </Button>
             )}

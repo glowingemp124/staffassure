@@ -36,7 +36,7 @@ export function updateCoreWithSettings(theme, settings) {
         palette: {
           ...colorSchemes?.dark?.palette,
           /** [1] */
-          primary: getPalettePrimary(settings.primaryColor),
+          ...(settings.primaryColor !== 'default' && { primary: getPalettePrimary(settings.primaryColor) }),
         },
       },
     },

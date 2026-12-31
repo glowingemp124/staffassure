@@ -9,6 +9,9 @@ export const grey = createPaletteChannel(COLORS.grey);
 // Primary
 export const primary = createPaletteChannel(COLORS.primary);
 
+// The brand teal is too dark to read on graphite, so dark mode uses a lighter tint of it.
+export const primaryOnDark = createPaletteChannel(COLORS.primaryOnDark);
+
 // Secondary
 export const secondary = createPaletteChannel(COLORS.secondary);
 
@@ -46,12 +49,12 @@ export const background = {
   light: createPaletteChannel({
     paper: '#FFFFFF',
     default: '#FFFFFF',
-    neutral: grey[200],
+    neutral: COLORS.brand.ivory,
   }),
   dark: createPaletteChannel({
     paper: grey[800],
     default: grey[900],
-    neutral: '#28323D',
+    neutral: '#33393D',
   }),
 };
 
@@ -96,6 +99,7 @@ export const lightPalette = {
 
 export const darkPalette = {
   ...basePalette,
+  primary: primaryOnDark,
   text: text.dark,
   background: background.dark,
   action: action.dark,

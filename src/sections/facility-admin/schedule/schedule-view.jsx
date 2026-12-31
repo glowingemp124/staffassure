@@ -23,12 +23,15 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useGetScheduleQuery } from 'src/store/api/facility-admin-api';
 import { SLOT_STATUS, SLOT_STATUS_OPTIONS } from 'src/constants/workforce';
 
+import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { StatCardGrid } from 'src/components/stat-card';
 import { PageHeader } from 'src/components/page-header';
 import { EmptyContent } from 'src/components/empty-content';
 import { ErrorContent } from 'src/components/error-content';
 import { SegmentedControl } from 'src/components/segmented-control';
+
+import { useFacilityAccess } from 'src/auth/hooks';
 
 import { FloorDialog } from '../components';
 import { CopyPeriodDialog } from './copy-period-dialog';
@@ -58,6 +61,7 @@ const SHIFT_OPTIONS = SHIFTS.map((label, value) => ({ label, value }));
 const shiftWeek = (date, weeks) => dayjs(date).add(weeks, 'week').format('YYYY-MM-DD');
 
 export function ScheduleView() {
+  const { canManage } = useFacilityAccess();
   const isPhone = useResponsive('down', 'sm');
   const publishDialog = useBoolean();
   const copyDialog = useBoolean();
@@ -83,7 +87,7 @@ export function ScheduleView() {
   const setDate = (value) => setParam('date', value);
 
   const units = (data?.units ?? []).filter(({ id }) => unitId === ALL_UNITS || id === unitId);
-  const slots = (data?.slots ?? []).filter((slot) => slot.shiftIndex === shiftIndex && (unitId === ALL_UNITS || slot.unitId === unitId));
+  const slots = (data?.slots ?? []).filter((slot) => slot.shiftIndex === shiftIndex && (unitId === ALL_UNITS || slot.unitId === unitId)).map((slot) => ({ ...slot, canAssign: canManage }));
   const countByStatus = (status) => slots.filter((slot) => slot.status === status).length;
 
   const draftCount = data?.draftCount ?? 0;
@@ -91,7 +95,7 @@ export function ScheduleView() {
     { title: 'Published', value: `${countByStatus(SLOT_STATUS.PUBLISHED)} / ${slots.length}`, icon: 'solar:check-circle-bold', color: 'success' },
     { title: 'Open positions', value: slots.filter(({ staff }) => !staff).length, icon: 'solar:user-cross-bold', color: 'warning' },
     { title: 'Call-outs', value: slots.filter(({ callOut }) => callOut).length, icon: 'solar:phone-calling-bold', color: 'error' },
-    { title: 'Drafts to publish', value: draftCount, icon: 'solar:pen-new-square-bold-duotone', color: 'info', onClick: draftCount ? publishDialog.onTrue : undefined },
+    { title: canManage ? 'Drafts to publish' : 'Drafts', value: draftCount, icon: 'solar:pen-new-square-bold-duotone', color: 'info', onClick: canManage && draftCount ? publishDialog.onTrue : undefined },
   ];
 
   const renderToolbar = () => (
@@ -171,23 +175,36 @@ export function ScheduleView() {
       <GlobalStyles styles={PRINT_STYLES} />
       <PageHeader
         title="Schedule"
-        description="Assign staff, record call-outs and publish each week."
+        label={!canManage && <Label>View only</Label>}
+        description={canManage ? 'Assign staff, record call-outs and publish each week.' : 'See who is working each shift and where cover is needed.'}
         onRefresh={refetch}
         isRefreshing={isFetching}
         action={
           <>
-          <Button variant="outlined" color="inherit" startIcon={<Iconify icon="mingcute:add-line" />} onClick={floorDialog.onTrue}>
-            Add floor
-          </Button>
-          <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:printer-bold" />} onClick={() => window.print()} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
-            Print
-          </Button>
-          <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={copyDialog.onTrue}>
-            Copy period
-          </Button>
-          <Button variant="contained" color="primary" disabled={!draftCount} startIcon={<Iconify icon="solar:plain-bold" />} onClick={publishDialog.onTrue}>
-            {draftCount ? `Publish ${draftCount}` : 'Publish'}
-          </Button>
+            {canManage && (
+              <Button variant="outlined" color="inherit" startIcon={<Iconify icon="mingcute:add-line" />} onClick={floorDialog.onTrue}>
+                Add floor
+              </Button>
+            )}
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<Iconify icon="solar:printer-bold" />}
+              onClick={() => window.print()}
+              sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+            >
+              Print
+            </Button>
+            {canManage && (
+              <>
+                <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={copyDialog.onTrue}>
+                  Copy period
+                </Button>
+                <Button variant="contained" color="primary" disabled={!draftCount} startIcon={<Iconify icon="solar:plain-bold" />} onClick={publishDialog.onTrue}>
+                  {draftCount ? `Publish ${draftCount}` : 'Publish'}
+                </Button>
+              </>
+            )}
           </>
         }
       />

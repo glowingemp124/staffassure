@@ -5,7 +5,7 @@ import { CONFIG } from 'src/config-global';
 import { AUTH_PORTALS } from 'src/constants/auth';
 
 const PORTALS = {
-  [AUTH_PORTALS.FACILITY]: { id: AUTH_PORTALS.FACILITY, paths: paths.auth.jwt, prefill: CONFIG.auth.facilityPrefill },
+  [AUTH_PORTALS.FACILITY]: { id: AUTH_PORTALS.FACILITY, paths: paths.auth.jwt, prefill: { email: '', password: '' } },
   [AUTH_PORTALS.ADMIN]: { id: AUTH_PORTALS.ADMIN, paths: paths.auth.admin, prefill: CONFIG.auth.prefill },
 };
 

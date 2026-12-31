@@ -11,7 +11,7 @@ import { RouterLink } from 'src/routes/components';
 import { EmptyContent } from 'src/components/empty-content';
 
 /** A short list of items to act on. Each item is `{ id, avatar, title, description, label, onClick }`. */
-export function TaskCard({ title, subheader, href, items = [], emptyTitle, isLoading }) {
+export function TaskCard({ title, subheader, href, linkLabel = 'View all', items = [], emptyTitle, isLoading }) {
   return (
     <Card>
       <CardHeader
@@ -19,7 +19,7 @@ export function TaskCard({ title, subheader, href, items = [], emptyTitle, isLoa
         subheader={subheader}
         action={
           <Button component={RouterLink} href={href} size="small">
-            View all
+            {linkLabel}
           </Button>
         }
       />
@@ -37,7 +37,7 @@ export function TaskCard({ title, subheader, href, items = [], emptyTitle, isLoa
                 {description}
               </Typography>
             </Box>
-            {label}
+            {label && <Box sx={{ flexShrink: 0 }}>{label}</Box>}
           </ListItemButton>
         ))}
       </Box>

@@ -42,6 +42,7 @@ export function QuickTools({ credentialsDue }) {
             p: { xs: 1, sm: 1.5 },
             gap: { xs: 0.5, sm: 1.25 },
             borderRadius: 1.5,
+            textAlign: 'center',
             bgcolor: 'background.paper',
             typography: { xs: 'caption', sm: 'subtitle2' },
             flexDirection: { xs: 'column', sm: 'row' },

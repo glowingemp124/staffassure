@@ -4,6 +4,7 @@ import { uuidv4 } from 'src/utils/uuidv4';
 import { pluralize } from 'src/utils/facility';
 
 import { SHIFTS } from 'src/constants/facility';
+import { ROLES, FACILITY_ROLES } from 'src/constants/roles';
 import { SLOT_STATUS, REQUEST_TYPES, REQUEST_STATUS, COVERAGE_STATUS, TIMESHEET_STATUS, STAFF_ROLE_LABELS, REQUEST_TYPE_LABELS } from 'src/constants/workforce';
 
 import { API_ROUTES } from '../apiRoutes';
@@ -42,7 +43,17 @@ const getScheduleDays = ({ staffing }) => {
   return nextDays(dayjs(end).diff(getToday(), 'day'));
 };
 
+const NO_ACCESS = 'You don’t have access to this';
+
+const isPermitted = ({ role, facility }, permission) => role === ROLES.FACILITY_ADMIN || (role === ROLES.FACILITY_SUPERVISOR && facility.permissions[permission]);
+
+const assertRequestAccess = (session, type) => {
+  const isAllowed = type === REQUEST_TYPES.OVERTIME ? session.role !== ROLES.FACILITY_SUPERVISOR : isPermitted(session, 'decisions');
+  if (!isAllowed) throw new MockApiError(403, NO_ACCESS);
+};
+
 const getTaskCounts = (facility) => ({
+  permissions: facility.permissions,
   ...getWorkload(facility),
   credentialsDue: getCredentialsDue(facility).length,
   openPositions: getScheduleDays(facility)
@@ -50,7 +61,8 @@ const getTaskCounts = (facility) => ({
     .filter(({ staffId }) => !staffId).length,
 });
 
-const getDashboard = ({ query: { date, period }, session: { facility } }) => {
+const getDashboard = ({ query: { date, period }, session }) => {
+  const { role, facility } = session;
   const schedule = createSchedule(facility);
   const { coverage, units } = getFacilityCoverage(facility, date);
   const openShifts = nextDays(OPEN_SHIFT_DAYS)
@@ -70,11 +82,16 @@ const getDashboard = ({ query: { date, period }, session: { facility } }) => {
         overtimeToPublish: facility.requests.filter(({ type, status }) => type === REQUEST_TYPES.OVERTIME && status === APPROVED).length,
       },
       openShifts: { total: openShifts.length, items: openShifts.slice(0, 5).map(schedule.toClientSlot) },
-      pendingRequests: facility.requests
+      pendingRequests: (isPermitted(session, 'decisions') ? facility.requests : [])
         .filter(({ type, status }) => status === PENDING && type !== REQUEST_TYPES.OVERTIME)
         .slice(0, 5)
         .map(toRequest(facility, schedule)),
-      recentActivity: facility.activity.slice(0, 5),
+      overtimeRequests: (role === ROLES.FACILITY_SUPERVISOR ? [] : facility.requests)
+        .filter(({ type, status }) => type === REQUEST_TYPES.OVERTIME && [PENDING, APPROVED].includes(status))
+        .sort((a, b) => Number(b.status === PENDING) - Number(a.status === PENDING))
+        .slice(0, 5)
+        .map(toRequest(facility, schedule)),
+      recentActivity: role === ROLES.FACILITY_ADMIN ? facility.activity.slice(0, 5) : [],
     },
   };
 };
@@ -155,6 +172,7 @@ const removeAssignment = ({ params: [id], session }) => {
 };
 
 const recordCallOut = ({ params: [id], body: { reason }, session }) => {
+  if (!isPermitted(session, 'callOuts')) throw new MockApiError(403, NO_ACCESS);
   const schedule = createSchedule(session.facility);
   const slot = findEditableSlot(schedule, id);
   if (!slot.staffId || slot.isDraft) throw new MockApiError(409, 'Only published shifts can have a call-out');
@@ -186,13 +204,14 @@ const getCoverage = ({ query, session: { facility } }) => {
 
 const getDailyCoverage = ({ query: { date }, session: { facility } }) => {
   const { coverage, isScheduled, units } = getFacilityCoverage(facility, date);
-  const { windows } = createSchedule(facility);
+  const { windows, getDay, toClientSlot } = createSchedule(facility);
   return {
     data: {
       isScheduled,
       totals: coverage,
       shifts: windows.map(({ name, label }, index) => ({ name, time: label, ...sumCoverage(units.map(({ shifts }) => shifts[index])) })),
       units: units.map(({ id, name, shifts }) => ({ id, name, shifts })),
+      gaps: (isScheduled ? getDay(date) : []).filter(({ staffId, callOut }) => !staffId || callOut).map(toClientSlot),
     },
   };
 };
@@ -230,13 +249,17 @@ const publishSchedule = ({ session }) => {
   return { data: { count: drafts.length } };
 };
 
-const getRequests = ({ query, session: { facility } }) => {
+const getRequests = ({ query, session }) => {
+  const { facility } = session;
+  assertRequestAccess(session, query.type);
   const requests = facility.requests.filter(({ type }) => (query.type ? type === query.type : type !== REQUEST_TYPES.OVERTIME)).map(toRequest(facility, createSchedule(facility)));
   return listResponse(requests, query, ['staffName', 'partnerName']);
 };
 
 const applyApproval = (facility, schedule, { type, staffId, slotId, otherSlotId, partnerId }) => {
   const slot = schedule.getSlot(slotId);
+
+  if (type === REQUEST_TYPES.OVERTIME) return;
 
   if (type === REQUEST_TYPES.PICKUP) {
     fillPosition(facility, slot, { staffId, isDraft: true });
@@ -252,7 +275,8 @@ const applyApproval = (facility, schedule, { type, staffId, slotId, otherSlotId,
 const decideRequest = ({ params: [id], body: { isApproved, note = '' }, session }) => {
   const { facility } = session;
   const request = findById(facility.requests, id, 'Request');
-  if (request.type === REQUEST_TYPES.OVERTIME) throw new MockApiError(403, 'Only the Facility Director can decide overtime');
+  assertRequestAccess(session, request.type);
+  if (request.type === REQUEST_TYPES.OVERTIME && session.role !== ROLES.FACILITY_DIRECTOR) throw new MockApiError(403, 'Only the Facility Director can decide overtime');
   if (request.status !== PENDING) throw new MockApiError(409, 'This request has already been decided');
 
   const schedule = createSchedule(facility);
@@ -280,15 +304,25 @@ const finalizeOvertime = ({ params: [id], session }) => {
   return { data: { status: request.status } };
 };
 
-const getStaffList = ({ query, session: { facility } }) => {
+/** Contact and credential details stay with the Facility Admin. */
+const toVisibleStaff = ({ role }, person) => {
+  if (role === ROLES.FACILITY_ADMIN) return person;
+  const { email, phone, credentialExpiry, inBackupPool, status, ...visible } = person;
+  return visible;
+};
+
+const getStaffList = ({ query, session }) => {
+  const { role: userRole, facility } = session;
   const staff = facility.staff
     .filter(({ role, employmentType }) => (!query.role || role === query.role) && (!query.employmentType || employmentType === query.employmentType))
     .map(toStaff(createSchedule(facility)))
     .sort((a, b) => a.name.localeCompare(b.name));
-  return listResponse(staff, query, ['name', 'email']);
+  const response = listResponse(staff, query, userRole === ROLES.FACILITY_ADMIN ? ['name', 'email'] : ['name']);
+  return { ...response, data: response.data.map((person) => toVisibleStaff(session, person)) };
 };
 
-const getStaffMember = ({ params: [id], session: { facility } }) => {
+const getStaffMember = ({ params: [id], session }) => {
+  const { facility } = session;
   const schedule = createSchedule(facility);
   const person = findById(facility.staff, id, 'Employee');
   const upcomingShifts = nextDays(UPCOMING_SHIFT_DAYS)
@@ -296,7 +330,7 @@ const getStaffMember = ({ params: [id], session: { facility } }) => {
     .filter(({ staffId }) => staffId === id)
     .map(schedule.toClientSlot);
 
-  return { data: { ...toStaff(schedule)(person), overtimeThreshold: facility.staffing.overtimeThreshold, upcomingShifts } };
+  return { data: { ...toVisibleStaff(session, toStaff(schedule)(person)), overtimeThreshold: facility.staffing.overtimeThreshold, upcomingShifts } };
 };
 
 const toStaffFields = ({ name, email, phone, role, employmentType, homeUnitId, canFloat, credentialExpiry, inBackupPool }) => ({
@@ -364,27 +398,30 @@ const approveTimesheet = ({ params: [id], body: { workedHours, note }, session }
 
 const ID = ':id';
 
+const EVERYONE = { roles: FACILITY_ROLES };
+const LEADERS = { roles: [ROLES.FACILITY_ADMIN, ROLES.FACILITY_DIRECTOR] };
+
 export const facilityAdminRoutes = [
-  { method: 'GET', path: ROUTES.DASHBOARD, handler: getDashboard },
-  { method: 'GET', path: ROUTES.SCHEDULE, handler: getSchedule },
+  { ...EVERYONE, method: 'GET', path: ROUTES.DASHBOARD, handler: getDashboard },
+  { ...EVERYONE, method: 'GET', path: ROUTES.SCHEDULE, handler: getSchedule },
   { method: 'POST', path: ROUTES.SCHEDULE_PUBLISH, handler: publishSchedule },
   { method: 'POST', path: ROUTES.SCHEDULE_COPY, handler: copyPeriod },
-  { method: 'GET', path: ROUTES.COVERAGE, handler: getCoverage },
-  { method: 'GET', path: ROUTES.COVERAGE_DAILY, handler: getDailyCoverage },
-  { method: 'GET', path: ROUTES.TASK_COUNTS, handler: ({ session: { facility } }) => ({ data: getTaskCounts(facility) }) },
+  { ...EVERYONE, method: 'GET', path: ROUTES.COVERAGE, handler: getCoverage },
+  { ...EVERYONE, method: 'GET', path: ROUTES.COVERAGE_DAILY, handler: getDailyCoverage },
+  { ...EVERYONE, method: 'GET', path: ROUTES.TASK_COUNTS, handler: ({ session: { facility } }) => ({ data: getTaskCounts(facility) }) },
   ...facilityToolRoutes,
   ...facilitySettingsRoutes,
-  { method: 'GET', path: ROUTES.SHIFT_COVER(ID), handler: getCover },
+  { ...EVERYONE, method: 'GET', path: ROUTES.SHIFT_COVER(ID), handler: getCover },
   { method: 'PUT', path: ROUTES.SHIFT_ASSIGNMENT(ID), handler: assignShift },
   { method: 'DELETE', path: ROUTES.SHIFT_ASSIGNMENT(ID), handler: removeAssignment },
-  { method: 'POST', path: ROUTES.SHIFT_CALL_OUT(ID), handler: recordCallOut },
-  { method: 'GET', path: ROUTES.REQUESTS, handler: getRequests },
-  { method: 'POST', path: ROUTES.REQUEST_DECISION(ID), handler: decideRequest },
+  { ...EVERYONE, method: 'POST', path: ROUTES.SHIFT_CALL_OUT(ID), handler: recordCallOut },
+  { ...EVERYONE, method: 'GET', path: ROUTES.REQUESTS, handler: getRequests },
+  { ...EVERYONE, method: 'POST', path: ROUTES.REQUEST_DECISION(ID), handler: decideRequest },
   { method: 'POST', path: ROUTES.REQUEST_FINALIZE(ID), handler: finalizeOvertime },
-  { method: 'GET', path: ROUTES.UNITS, handler: ({ session: { facility } }) => ({ data: createSchedule(facility).units.map(({ id, name }) => ({ id, name })) }) },
-  { method: 'GET', path: ROUTES.STAFF, handler: getStaffList },
+  { ...EVERYONE, method: 'GET', path: ROUTES.UNITS, handler: ({ session: { facility } }) => ({ data: createSchedule(facility).units.map(({ id, name }) => ({ id, name })) }) },
+  { ...LEADERS, method: 'GET', path: ROUTES.STAFF, handler: getStaffList },
   { method: 'POST', path: ROUTES.STAFF, handler: createStaffMember },
-  { method: 'GET', path: ROUTES.STAFF_BY_ID(ID), handler: getStaffMember },
+  { ...LEADERS, method: 'GET', path: ROUTES.STAFF_BY_ID(ID), handler: getStaffMember },
   { method: 'PUT', path: ROUTES.STAFF_BY_ID(ID), handler: updateStaffMember },
   { method: 'GET', path: ROUTES.TIMESHEETS, handler: getTimesheets },
   { method: 'GET', path: ROUTES.TIMESHEETS_APPROVED, handler: getApprovedTimesheets },

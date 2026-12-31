@@ -13,6 +13,8 @@ import { PageHeader } from 'src/components/page-header';
 import { DataTable } from 'src/components/generic-table/data-table';
 import { createFilterField, getDefaultFilters } from 'src/components/generic-table/table-filter-fields';
 
+import { useFacilityAccess } from 'src/auth/hooks';
+
 import { StaffTableRow } from './staff-table-row';
 import { StaffFormDialog } from './staff-form-dialog';
 
@@ -34,11 +36,15 @@ const FILTER_FIELDS = [
   createFilterField.select({ key: 'employmentType', label: 'Employment', options: [{ value: 'all', label: 'All types' }, ...EMPLOYMENT_TYPE_OPTIONS] }),
 ];
 
-const DEFAULT_FILTERS = getDefaultFilters(FILTER_FIELDS);
+const VIEWER_COLUMNS = COLUMNS.filter(({ id }) => !['credentialExpiry', 'status'].includes(id));
+
+const VIEWER_FILTER_FIELDS = [createFilterField.search({ placeholder: 'Search name' }), ...FILTER_FIELDS.slice(2)];
 
 export function StaffListView() {
+  const { canManage } = useFacilityAccess();
   const [form, setForm] = useState(null);
-  const controller = useDataTable({ queryHook: useGetStaffListQuery, defaultFilters: DEFAULT_FILTERS, filterFields: FILTER_FIELDS, defaultDense: true });
+  const filterFields = canManage ? FILTER_FIELDS : VIEWER_FILTER_FIELDS;
+  const controller = useDataTable({ queryHook: useGetStaffListQuery, defaultFilters: getDefaultFilters(filterFields), filterFields, defaultDense: true });
 
   const renderRow = (person, options) => <StaffTableRow key={person._id} person={person} onEdit={() => setForm({ person })} {...options} />;
 
@@ -46,21 +52,23 @@ export function StaffListView() {
     <DashboardContent maxWidth="xl">
       <PageHeader
         title="Staff"
-        description="Qualifications, weekly hours and credentials."
+        description={canManage ? 'Qualifications, weekly hours and credentials.' : 'Qualifications and weekly hours.'}
         onRefresh={controller.refetch}
         isRefreshing={controller.isFetching}
         action={
-          <Button variant="contained" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setForm({})}>
-            Add employee
-          </Button>
+          canManage && (
+            <Button variant="contained" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setForm({})}>
+              Add employee
+            </Button>
+          )
         }
       />
 
       <DataTable
         controller={controller}
-        columns={COLUMNS}
-        filterFields={FILTER_FIELDS}
-        minWidth={1080}
+        columns={canManage ? COLUMNS : VIEWER_COLUMNS}
+        filterFields={filterFields}
+        minWidth={canManage ? 1080 : 800}
         emptyTitle="No employees found"
         renderRow={(person) => renderRow(person)}
         renderListItem={(person) => renderRow(person, { isListItem: true })}

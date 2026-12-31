@@ -104,7 +104,7 @@ export function HeaderBase({
             )}
 
             {/* -- Logo -- */}
-            <Logo data-slot="logo" href={homePath} />
+            <Logo data-slot="logo" href={homePath} compactBelow={350} />
 
             {/* -- Divider -- */}
             <StyledDivider data-slot="divider" />

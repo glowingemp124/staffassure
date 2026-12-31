@@ -66,6 +66,7 @@ const getAttentionItems = ({ today, workload }) => [
 export function DashboardView() {
   const user = useSelector(selectUser);
   const [period, setPeriod] = useState(DASHBOARD_PERIOD.LAST_30_DAYS);
+  const [coverageDate, setCoverageDate] = useState(dayjs().format('YYYY-MM-DD'));
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const { data, error, isLoading, isFetching, refetch } = useGetFacilityDashboardQuery({ date: dayjs().format('YYYY-MM-DD'), period });
@@ -129,7 +130,7 @@ export function DashboardView() {
           <GapHeatmapCard {...reportProps} />
         </Reveal>
         <Reveal order={1} sx={{ gridColumn: { md: 'span 12', lg: 'span 5' } }}>
-          <DailyCoverageCard />
+          <DailyCoverageCard date={coverageDate} onDateChange={setCoverageDate} />
         </Reveal>
 
         <Reveal sx={{ gridColumn: { md: 'span 6' } }}>

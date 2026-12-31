@@ -10,6 +10,8 @@ import { PageHeader } from 'src/components/page-header';
 import { DataTable } from 'src/components/generic-table/data-table';
 import { createFilterField, getDefaultFilters } from 'src/components/generic-table/table-filter-fields';
 
+import { useFacilityAccess } from 'src/auth/hooks';
+
 import { RequestDialog } from './request-dialog';
 import { RequestTableRow } from './request-table-row';
 
@@ -33,17 +35,21 @@ const OVERTIME_FILTER_FIELDS = FILTER_FIELDS.slice(0, 2);
 const useGetOvertimeQuery = (filters, options) => useGetRequestsQuery({ ...filters, type: REQUEST_TYPES.OVERTIME }, options);
 
 export function RequestListView({ isOvertime = false }) {
+  const { canDecideOvertime } = useFacilityAccess();
   const [selected, setSelected] = useState(null);
   const filterFields = isOvertime ? OVERTIME_FILTER_FIELDS : FILTER_FIELDS;
   const controller = useDataTable({ queryHook: isOvertime ? useGetOvertimeQuery : useGetRequestsQuery, defaultFilters: getDefaultFilters(filterFields), filterFields, defaultDense: true });
 
   const renderRow = (request, options) => <RequestTableRow key={request._id} request={request} onOpen={() => setSelected(request)} {...options} />;
 
+  const getDescription = () => {
+    if (!isOvertime) return 'Review shift pickups, time off and swaps.';
+    return canDecideOvertime ? 'Approve or decline shifts that go over the weekly hours limit.' : 'Follow director decisions and publish approved overtime.';
+  };
+
   return (
     <DashboardContent maxWidth="xl">
-      <PageHeader title={isOvertime ? 'Overtime' : 'Requests'}
-        description={isOvertime ? 'Follow director decisions and publish approved overtime.' : 'Review shift pickups, time off and swaps.'}
-        onRefresh={controller.refetch} isRefreshing={controller.isFetching} />
+      <PageHeader title={isOvertime ? 'Overtime' : 'Requests'} description={getDescription()} onRefresh={controller.refetch} isRefreshing={controller.isFetching} />
 
       <DataTable
         controller={controller}

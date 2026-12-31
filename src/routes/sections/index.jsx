@@ -8,7 +8,7 @@ import { landingRoutes } from './landing';
 import { authDemoRoutes } from './auth-demo';
 import { dashboardRoutes } from './dashboard';
 import { superAdminRoutes } from './super-admin';
-import { facilityAdminRoutes } from './facility-admin';
+import { facilityRoutes } from './facility';
 import { componentsRoutes } from './components';
 import { adminDashboardRoutes } from './admin-dashboard';
 
@@ -19,7 +19,7 @@ export function Router() {
     ...landingRoutes,
     ...authRoutes,
     ...superAdminRoutes,
-    ...facilityAdminRoutes,
+    ...facilityRoutes,
     ...templateRoutes,
     ...mainRoutes,
     { path: '*', element: <Navigate to={paths.page404} replace /> },

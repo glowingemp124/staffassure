@@ -30,10 +30,6 @@ export const CONFIG = {
       email: import.meta.env.VITE_LOGIN_EMAIL ?? '',
       password: import.meta.env.VITE_LOGIN_PASSWORD ?? '',
     },
-    facilityPrefill: {
-      email: import.meta.env.VITE_FACILITY_LOGIN_EMAIL ?? '',
-      password: import.meta.env.VITE_FACILITY_LOGIN_PASSWORD ?? '',
-    },
   },
   /**
    * Mapbox
