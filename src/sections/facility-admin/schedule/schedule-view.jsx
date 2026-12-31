@@ -23,7 +23,6 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { useGetScheduleQuery } from 'src/store/api/facility-admin-api';
 import { PUBLISHED_STATUSES, SLOT_STATUS_OPTIONS } from 'src/constants/workforce';
 
-import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { StatCardGrid } from 'src/components/stat-card';
 import { PageHeader } from 'src/components/page-header';
@@ -87,7 +86,7 @@ export function ScheduleView() {
   const setDate = (value) => setParam('date', value);
 
   const units = (data?.units ?? []).filter(({ id }) => unitId === ALL_UNITS || id === unitId);
-  const slots = (data?.slots ?? []).filter((slot) => slot.shiftIndex === shiftIndex && (unitId === ALL_UNITS || slot.unitId === unitId)).map((slot) => ({ ...slot, canAssign: canManage }));
+  const slots = (data?.slots ?? []).filter((slot) => slot.shiftIndex === shiftIndex && (unitId === ALL_UNITS || slot.unitId === unitId));
 
   const draftCount = data?.draftCount ?? 0;
   const stats = [
@@ -174,8 +173,7 @@ export function ScheduleView() {
       <GlobalStyles styles={PRINT_STYLES} />
       <PageHeader
         title="Schedule"
-        label={!canManage && <Label>View only</Label>}
-        description={canManage ? 'Assign staff, record call-outs and publish each week.' : 'See who is working each shift and where cover is needed.'}
+        description={canManage ? 'Assign staff, record call-outs and publish each week.' : 'See who is working each shift and assign staff to open positions and call-outs.'}
         onRefresh={refetch}
         isRefreshing={isFetching}
         action={

@@ -34,13 +34,14 @@ Remaining: add an invitation acceptance page so invited accounts can set a passw
 
 - Dashboard: overtime decisions, vacancies, call-outs and coverage for a chosen date
 - Overtime: approve or decline with a note; the Facility Admin then publishes it
-- Schedule, coverage and staff, view only
+- Schedule and coverage: assign staff to open positions and call-outs; the Facility Admin publishes them
+- Staff, view only
 - No requests, timesheets, facility settings or activity log
 
 ## 4. Facility Supervisor (built on mock data)
 
 - Dashboard: coverage watch, vacancies, call-outs and coverage for a chosen date
-- Schedule and coverage, view only
+- Schedule and coverage: assign staff to open positions and call-outs; the Facility Admin publishes them
 - Records call-outs and decides requests when the Facility Admin allows it
 
 ## Decisions

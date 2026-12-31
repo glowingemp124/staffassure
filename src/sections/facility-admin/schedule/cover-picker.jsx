@@ -29,7 +29,10 @@ import { EmptyContent } from 'src/components/empty-content';
 import { ErrorContent } from 'src/components/error-content';
 import { InitialsAvatar } from 'src/components/initials-avatar';
 
+import { useFacilityAccess } from 'src/auth/hooks';
+
 export function CoverPicker({ slot, summary, onBack, onDone }) {
+  const { canManage, canDecideOvertime } = useFacilityAccess();
   const { data, error, isLoading, refetch } = useGetShiftCoverQuery(slot.id, { refetchOnMountOrArgChange: true });
   const [assign, { isLoading: isSaving }] = useAssignShiftMutation();
   const [selected, setSelected] = useState(null);
@@ -38,10 +41,14 @@ export function CoverPicker({ slot, summary, onBack, onDone }) {
 
   const canProposeOvertime = !slot.staff;
 
+  const overtimeLabel = canDecideOvertime ? 'Request overtime' : 'Send to director';
+  const overtimeSentMessage = canDecideOvertime ? 'Overtime added. Approve or decline it from Overtime.' : 'Overtime sent to the director';
+  const draftSavedMessage = (name) => (canManage ? `${name} added as a draft` : `${name} added as a draft for the Facility Admin to publish`);
+
   const handleAssign = async () => {
     try {
       const { isOvertime } = await assign({ id: slot.id, staffId: selected._id, reason }).unwrap();
-      toast.success(isOvertime ? 'Overtime sent to the director' : `${selected.name} added as a draft`);
+      toast.success(isOvertime ? overtimeSentMessage : draftSavedMessage(selected.name));
       onDone();
     } catch (assignError) {
       handleApiError(assignError);
@@ -130,7 +137,7 @@ export function CoverPicker({ slot, summary, onBack, onDone }) {
         {renderList()}
         {selected?.isOvertime && (
           <Stack spacing={2} sx={{ mt: 2 }}>
-            <Alert severity="info">This goes over the weekly hours limit, so the Facility Director has to approve it.</Alert>
+            <Alert severity="info">This goes over the weekly hours limit, so {canDecideOvertime ? 'you' : 'the Facility Director'} will need to approve it.</Alert>
             <TextField fullWidth label="Reason for overtime" value={reason} onChange={(event) => setReason(event.target.value)} />
           </Stack>
         )}
@@ -140,7 +147,7 @@ export function CoverPicker({ slot, summary, onBack, onDone }) {
           {slot.staff ? 'Back' : 'Cancel'}
         </Button>
         <LoadingButton variant="contained" color="primary" loading={isSaving} disabled={!selected || (selected.isOvertime && !reason.trim())} onClick={handleAssign}>
-          {selected?.isOvertime ? 'Send to director' : 'Save draft'}
+          {selected?.isOvertime ? overtimeLabel : 'Save draft'}
         </LoadingButton>
       </DialogActions>
     </>

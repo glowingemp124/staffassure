@@ -147,6 +147,7 @@ const assignShift = ({ params: [id], body: { staffId, reason = '' }, session }) 
   const slot = findEditableSlot(schedule, id);
   const person = findById(facility.staff, staffId, 'Employee');
 
+  if (slot.staffId && session.role !== ROLES.FACILITY_ADMIN) throw new MockApiError(403, 'Only the Facility Admin can change an assigned shift');
   if (schedule.getOvertime(id)) throw new MockApiError(409, 'This position is waiting on an overtime decision');
   const blockReason = schedule.getBlockReason(person, slot);
   if (blockReason) throw new MockApiError(409, `${person.name} can’t take this shift: ${blockReason.toLowerCase()}`);
@@ -449,7 +450,7 @@ export const facilityAdminRoutes = [
   ...facilityToolRoutes,
   ...facilitySettingsRoutes,
   { ...EVERYONE, method: 'GET', path: ROUTES.SHIFT_COVER(ID), handler: getCover },
-  { method: 'PUT', path: ROUTES.SHIFT_ASSIGNMENT(ID), handler: assignShift },
+  { ...EVERYONE, method: 'PUT', path: ROUTES.SHIFT_ASSIGNMENT(ID), handler: assignShift },
   { method: 'DELETE', path: ROUTES.SHIFT_ASSIGNMENT(ID), handler: removeAssignment },
   { ...EVERYONE, method: 'POST', path: ROUTES.SHIFT_CALL_OUT(ID), handler: recordCallOut },
   { ...EVERYONE, method: 'GET', path: ROUTES.REQUESTS, handler: getRequests },

@@ -26,7 +26,6 @@ import { useFacilityAccess } from 'src/auth/hooks';
 
 import { CallOutReasonField } from '../components';
 import { CoverPicker } from './cover-picker';
-import { AvailableStaff } from './available-staff';
 
 const STEPS = { DETAILS: 'details', COVER: 'cover', CALL_OUT: 'callOut', REMOVE: 'remove' };
 
@@ -34,7 +33,7 @@ const needsCover = ({ staff, overtime, isPast }) => !staff && !overtime && !isPa
 
 export function PositionDialog({ slot, onClose }) {
   const { paths, canManage, canDecideOvertime } = useFacilityAccess();
-  const [step, setStep] = useState(canManage && needsCover(slot) ? STEPS.COVER : STEPS.DETAILS);
+  const [step, setStep] = useState(needsCover(slot) ? STEPS.COVER : STEPS.DETAILS);
   const [reason, setReason] = useState(CALL_OUT_REASONS[0]);
   const [recordCallOut, { isLoading: isRecording }] = useRecordCallOutMutation();
   const [removeAssignment, { isLoading: isRemoving }] = useRemoveAssignmentMutation();
@@ -93,7 +92,6 @@ export function PositionDialog({ slot, onClose }) {
             Past shifts can’t be changed.
           </Alert>
         )}
-        {!canManage && needsCover(slot) && <AvailableStaff slotId={slot.id} />}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', rowGap: 1 }}>
         {canManage && staff && !isPast ? (

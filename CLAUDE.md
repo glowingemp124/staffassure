@@ -8,8 +8,8 @@ Staffing and scheduling platform for assisted living (AL) and memory care (MC) f
 | --- | --- | --- |
 | Super Admin | Creates facilities and invites their accounts | Built |
 | Facility Admin | Runs one facility end to end | Built |
-| Facility Director | Decides overtime; views schedule, coverage and staff | Built |
-| Facility Supervisor | Views schedule and coverage; records call-outs and decides requests if permitted | Built |
+| Facility Director | Decides overtime; fills open positions and call-outs; views schedule, coverage and staff | Built |
+| Facility Supervisor | Views schedule and coverage; fills open positions and call-outs; records call-outs and decides requests if permitted | Built |
 
 Roadmap: `docs/PLAN.md`.
 
@@ -91,6 +91,7 @@ There is no backend yet, and none should be built: screens use mock data only. `
 - Operations and dashboard coverage include active facilities only.
 - An employee can take a shift only if qualified, allowed in that unit, holding a valid credential, available that weekday, free that day and not on approved time off.
 - Going over 40 hours in a week creates an overtime request. Only the Director decides it; the Facility Admin publishes it once approved.
+- Every facility role can assign staff to an open position or call-out. Only the Facility Admin changes, removes or publishes assignments.
 - Schedule changes are drafts until published, except call-outs and removals, which open the position at once. Past shifts are read-only.
 - A shift the admin assigns waits for the employee to accept it once published; Coverage lists these under Waiting. Volunteers, pickups and swaps already agreed, so they skip it. Declining reopens the shift, alerts the pool and blocks that person from it.
 - Approving a pickup or swap creates drafts; approving time off opens the shift.

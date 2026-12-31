@@ -53,7 +53,7 @@ const createFilterFields = (units) => [
 const DEFAULT_FILTERS = getDefaultFilters(createFilterFields([]));
 
 export function CoverageView() {
-  const { canManage, canRecordCallOuts } = useFacilityAccess();
+  const { canRecordCallOuts } = useFacilityAccess();
   const [searchParams] = useSearchParams();
   const callOutDialog = useBoolean();
   const [selectedSlot, setSelectedSlot] = useState(null);
@@ -68,8 +68,7 @@ export function CoverageView() {
     defaultDense: true,
   });
 
-  const openAction = canManage ? { icon: 'solar:user-plus-bold', tooltip: 'View or fill' } : { icon: 'solar:eye-bold', tooltip: 'View details' };
-  const renderActions = (slot) => <GenericTableRowActions actions={[{ key: 'open', ...openAction, onClick: () => setSelectedSlot(slot) }]} />;
+  const renderActions = (slot) => <GenericTableRowActions actions={[{ key: 'open', icon: 'solar:user-plus-bold', tooltip: 'View or fill', onClick: () => setSelectedSlot(slot) }]} />;
 
   const renderRow = ({ _id, slot, status, calledOut }) => (
     <TableRow key={_id} hover>
