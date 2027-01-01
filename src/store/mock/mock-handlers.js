@@ -9,6 +9,7 @@ import { FACILITY_STATUS, INVITATION_STATUS } from 'src/constants/facility';
 import { API_ROUTES } from '../apiRoutes';
 import { getDrafts, createSchedule } from './mock-schedule';
 import { MockApiError } from './mock-error';
+import { searchPlaces } from './mock-places';
 import { db, saveDb, createAccount } from './mock-db';
 import { listResponse, countByStatus } from './mock-list';
 import { facilityAdminRoutes } from './mock-facility-handlers';
@@ -310,6 +311,7 @@ const superAdminRoutes = [
   { method: 'PUT', path: ROUTES.FACILITY_BY_ID(ID), handler: updateFacility },
   { method: 'PATCH', path: ROUTES.FACILITY_STATUS(ID), handler: updateFacilityStatus },
   { method: 'POST', path: ROUTES.FACILITY_PEEK(ID), handler: peekFacility },
+  { method: 'GET', path: ROUTES.PLACES, handler: ({ query: { keyword = '' } }) => ({ data: searchPlaces(keyword) }) },
   { method: 'GET', path: ROUTES.INVITATIONS, handler: ({ query }) => listResponse(getInvitations(), query, ['name', 'email', 'facilityName']) },
   { method: 'POST', path: ROUTES.INVITATION_RESEND(ID), handler: resendInvitation },
   { method: 'GET', path: ROUTES.OPERATIONS, handler: getOperations },

@@ -42,3 +42,6 @@ export const isSameFloorName = (a, b) => {
   const toKey = (name) => normalizeFloorName(name).toLowerCase().replace(/\s+/g, '');
   return toKey(a) === toKey(b);
 };
+
+/** Uses the address because mock pins are approximate. Switch to the coordinates once a maps provider places them. */
+export const getDirectionsUrl = (address) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;

@@ -17,6 +17,7 @@ export const DetailsSchema = zod.object({
   name: requiredText('Facility name'),
   careType: zod.nativeEnum(CARE_TYPES),
   address: requiredText('Address'),
+  location: zod.object({ lat: zod.number(), lng: zod.number() }, { message: 'Choose the address from the list to place it on the map' }),
   email: requiredText('Office email').email({ message: 'Enter a valid email address' }),
   phone: requiredText('Phone').refine(isPhoneNumber, { message: 'Enter a valid phone number' }),
 });
@@ -115,6 +116,7 @@ export const getFacilityDefaults = (facility) => ({
   name: facility?.name ?? '',
   careType: facility?.careType ?? CARE_TYPES.COMBINED,
   address: facility?.address ?? '',
+  location: facility?.location ?? null,
   email: facility?.email ?? '',
   phone: facility?.phone ?? '',
   staffing: facility?.staffing ?? DEFAULT_STAFFING,

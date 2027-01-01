@@ -28,6 +28,7 @@ const PHONE_STYLES = {
     '&:not(.MuiInputBase-sizeSmall):not(.MuiInputBase-multiline) .MuiOutlinedInput-input': { paddingTop: 12, paddingBottom: 12 },
     '& .MuiOutlinedInput-notchedOutline legend': { fontSize: '0.82em' },
   }),
+  MuiAutocomplete: () => ({ '& .MuiOutlinedInput-root:not(.MuiInputBase-sizeSmall)': { paddingTop: 0, paddingBottom: 0 } }),
   MuiInputLabel: () => ({
     '&.MuiInputLabel-outlined:not(.MuiInputLabel-shrink):not(.MuiInputLabel-sizeSmall)': { transform: 'translate(14px, 12px) scale(1)' },
     '&.MuiInputLabel-outlined.MuiInputLabel-shrink': { transform: 'translate(14px, -9px) scale(0.82)' },

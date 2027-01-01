@@ -16,10 +16,10 @@ const ROUTES = API_ROUTES.FACILITY_ADMIN;
 const findAccount = ({ accounts }, role) => accounts.find((account) => account.role === role) ?? null;
 
 const getSettings = ({ session: { facility } }) => {
-  const { _id, name, careType, address, phone, email, staffing, floors, permissions } = facility;
+  const { _id, name, careType, address, location, phone, email, staffing, floors, permissions } = facility;
   return {
     data: {
-      facility: { _id, name, careType, address, phone, email, floors, staffing: { ...staffing, lateWindowMinutes: getLateWindow(facility) } },
+      facility: { _id, name, careType, address, location, phone, email, floors, staffing: { ...staffing, lateWindowMinutes: getLateWindow(facility) } },
       director: findAccount(facility, ROLES.FACILITY_DIRECTOR),
       supervisor: findAccount(facility, ROLES.FACILITY_SUPERVISOR),
       permissions,

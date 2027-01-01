@@ -6,6 +6,7 @@ import { INVITATION_STATUS, DEFAULT_SHIFT_LENGTHS } from 'src/constants/facility
 
 import { MOCK_FACILITIES } from './data/facilities';
 import { MOCK_PLATFORM_ACTIVITY } from './data/activity';
+import { geocode } from './mock-places';
 import { toActivity, withWorkforce } from './mock-workforce';
 import { MOCK_PASSWORD, MOCK_SUPER_ADMIN } from './mock-user';
 
@@ -71,6 +72,7 @@ const load = () => {
       ...facility,
       createdAt: facility.createdAt ?? original?.createdAt ?? dayjs().toISOString(),
       phone: toInternationalPhone(facility.phone, original?.phone),
+      location: facility.location ?? geocode(facility.address),
     });
   };
 
