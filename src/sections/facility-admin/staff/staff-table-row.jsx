@@ -1,5 +1,4 @@
 import Link from '@mui/material/Link';
-import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 
 import { useRouter } from 'src/routes/hooks';
@@ -12,6 +11,7 @@ import { EMPLOYMENT_TYPE_LABELS, CREDENTIAL_STATUS_OPTIONS } from 'src/constants
 
 import { ListItemRow } from 'src/components/list-item-row';
 import { StatusLabel } from 'src/components/status-label';
+import { ClickableTableRow } from 'src/components/generic-table/clickable-table-row';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 
 import { useFacilityAccess } from 'src/auth/hooks';
@@ -21,12 +21,13 @@ export function StaffTableRow({ person, onEdit, isListItem }) {
   const { paths, canManage } = useFacilityAccess();
   const { _id, name, homeUnitName, employmentType, weekHours, credentialExpiry, status } = person;
   const detailsPath = paths.staff.details(_id);
+  const openDetails = () => router.push(detailsPath);
 
   const statusLabel = canManage && <StatusLabel status={status} options={CREDENTIAL_STATUS_OPTIONS} />;
   const actions = (
     <GenericTableRowActions
       actions={[
-        { key: 'view', icon: 'solar:eye-bold', tooltip: 'View profile', onClick: () => router.push(detailsPath) },
+        { key: 'view', icon: 'solar:eye-bold', tooltip: 'View profile', onClick: openDetails },
         ...(canManage ? [{ key: 'edit', icon: 'solar:pen-bold', tooltip: 'Edit employee', onClick: onEdit }] : []),
       ]}
     />
@@ -35,6 +36,7 @@ export function StaffTableRow({ person, onEdit, isListItem }) {
   if (isListItem) {
     return (
       <ListItemRow
+        onOpen={openDetails}
         title={name}
         href={detailsPath}
         label={statusLabel}
@@ -46,7 +48,7 @@ export function StaffTableRow({ person, onEdit, isListItem }) {
   }
 
   return (
-    <TableRow hover>
+    <ClickableTableRow onOpen={openDetails}>
       <TableCell>
         <Link component={RouterLink} href={detailsPath} color="inherit" variant="subtitle2">
           {name}
@@ -59,6 +61,6 @@ export function StaffTableRow({ person, onEdit, isListItem }) {
       {canManage && <TableCell>{fDate(credentialExpiry)}</TableCell>}
       {canManage && <TableCell>{statusLabel}</TableCell>}
       <TableCell>{actions}</TableCell>
-    </TableRow>
+    </ClickableTableRow>
   );
 }

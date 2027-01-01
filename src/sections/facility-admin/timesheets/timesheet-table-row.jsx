@@ -1,4 +1,3 @@
-import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 
 import { fDate } from 'src/utils/format-time';
@@ -8,6 +7,7 @@ import { TIMESHEET_STATUS_OPTIONS } from 'src/constants/workforce';
 
 import { ListItemRow } from 'src/components/list-item-row';
 import { StatusLabel } from 'src/components/status-label';
+import { ClickableTableRow } from 'src/components/generic-table/clickable-table-row';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 
 export function TimesheetTableRow({ record, onOpen, isListItem }) {
@@ -19,6 +19,7 @@ export function TimesheetTableRow({ record, onOpen, isListItem }) {
   if (isListItem) {
     return (
       <ListItemRow
+        onOpen={onOpen}
         title={staffName}
         label={statusLabel}
         description={formatShiftDate(shift)}
@@ -29,7 +30,7 @@ export function TimesheetTableRow({ record, onOpen, isListItem }) {
   }
 
   return (
-    <TableRow hover>
+    <ClickableTableRow onOpen={onOpen}>
       <TableCell sx={{ typography: 'subtitle2' }}>{staffName}</TableCell>
       <TableCell>
         {fDate(shift.date, 'ddd, D MMM')}, {shift.name.toLowerCase()}
@@ -43,6 +44,6 @@ export function TimesheetTableRow({ record, onOpen, isListItem }) {
       <TableCell>{exception || '—'}</TableCell>
       <TableCell>{statusLabel}</TableCell>
       <TableCell>{actions}</TableCell>
-    </TableRow>
+    </ClickableTableRow>
   );
 }

@@ -30,7 +30,7 @@ export const getFacilityNav = ({ paths, canDecideRequests }) =>
     .map((group) => ({ ...group, items: group.items.filter(({ path }) => path) }))
     .filter(({ items }) => items.length);
 
-export const getFacilityAccountNav = ({ paths }) => [
+export const getFacilityAccountNav = ({ paths, isPeeking }) => [
   { label: 'Dashboard', href: paths.root, icon: <Iconify icon="solar:widget-5-bold-duotone" /> },
-  { label: 'Profile', href: paths.profile, icon: <Iconify icon="solar:user-circle-bold-duotone" /> },
+  ...(isPeeking ? [] : [{ label: 'Profile', href: paths.profile, icon: <Iconify icon="solar:user-circle-bold-duotone" /> }]),
 ];

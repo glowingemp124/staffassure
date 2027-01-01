@@ -1,11 +1,7 @@
 import Card from '@mui/material/Card';
-import Table from '@mui/material/Table';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Unstable_Grid2';
-import TableRow from '@mui/material/TableRow';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
 import CardHeader from '@mui/material/CardHeader';
 import CardContent from '@mui/material/CardContent';
 
@@ -15,22 +11,18 @@ import { RouterLink } from 'src/routes/components';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { ROLE_LABELS, FACILITY_ROLES } from 'src/constants/roles';
-import { SHIFTS, INVITATION_STATUS } from 'src/constants/facility';
+import { INVITATION_STATUS } from 'src/constants/facility';
 import { useGetFacilityOperationsQuery } from 'src/store/api/super-admin-api';
 
-import { Label } from 'src/components/label';
 import { InfoRow } from 'src/components/info-row';
-import { Scrollbar } from 'src/components/scrollbar';
 import { PageHeader } from 'src/components/page-header';
-import { TableHeadCustom } from 'src/components/table';
 import { ErrorContent } from 'src/components/error-content';
 import { LoadingScreen } from 'src/components/loading-screen';
 
 import { OperationsStats } from './operations-stats';
 import { useOperationsDate } from './use-operations-date';
+import { UnitCoverageTable } from './unit-coverage-table';
 import { OperationsDatePicker } from './operations-date-picker';
-
-const COLUMNS = [{ id: 'unit', label: 'Unit & floor' }, ...SHIFTS.map((shift) => ({ id: shift, label: shift }))];
 
 const getAccountLabel = (account) => {
   if (!account) return 'Unassigned';
@@ -54,24 +46,16 @@ export function OperationsFacilityView() {
 
         {isScheduled ? (
           <Card sx={{ mb: { xs: 1.5, sm: 3 } }}>
-            <CardHeader title="Published coverage" sx={{ mb: { xs: 1.5, sm: 3 } }} />
-            <Scrollbar>
-              <Table sx={{ minWidth: { sm: 640 }, '& .MuiTableCell-root': { px: { xs: 1, sm: 2 } }, '& .MuiTableCell-root:first-of-type': { pl: 2 } }}>
-                <TableHeadCustom headLabel={COLUMNS} />
-                <TableBody>
-                  {units.map((unit) => (
-                    <TableRow key={unit.id} hover>
-                      <TableCell sx={{ typography: 'subtitle2' }}>{unit.name}</TableCell>
-                      {unit.shifts.map(({ filled, total }, index) => (
-                        <TableCell key={SHIFTS[index]}>
-                          <Label color={filled === total ? 'success' : 'warning'}>{`${filled} / ${total}`}</Label>
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Scrollbar>
+            <CardHeader
+              title="Published coverage"
+              action={
+                <Button component={RouterLink} href={`${paths.superAdmin.coverage}?facility=${id}&date=${date}`} size="small">
+                  See what’s missing
+                </Button>
+              }
+              sx={{ mb: { xs: 1.5, sm: 3 } }}
+            />
+            <UnitCoverageTable units={units} />
           </Card>
         ) : (
           <Alert severity="warning" sx={{ mb: 3 }}>

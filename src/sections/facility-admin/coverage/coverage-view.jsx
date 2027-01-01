@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Button from '@mui/material/Button';
-import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 
 import { useBoolean } from 'src/hooks/use-boolean';
@@ -20,6 +19,7 @@ import { PageHeader } from 'src/components/page-header';
 import { ListItemRow } from 'src/components/list-item-row';
 import { StatusLabel } from 'src/components/status-label';
 import { DataTable } from 'src/components/generic-table/data-table';
+import { ClickableTableRow } from 'src/components/generic-table/clickable-table-row';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 import { createFilterField, getDefaultFilters } from 'src/components/generic-table/table-filter-fields';
 
@@ -71,7 +71,7 @@ export function CoverageView() {
   const renderActions = (slot) => <GenericTableRowActions actions={[{ key: 'open', icon: 'solar:user-plus-bold', tooltip: 'View or fill', onClick: () => setSelectedSlot(slot) }]} />;
 
   const renderRow = ({ _id, slot, status, calledOut }) => (
-    <TableRow key={_id} hover>
+    <ClickableTableRow key={_id} onOpen={() => setSelectedSlot(slot)}>
       <TableCell sx={{ typography: 'subtitle2' }}>{formatShiftDate(slot.shift)}</TableCell>
       <TableCell>{formatShiftPlace(slot.shift)}</TableCell>
       <TableCell sx={{ color: 'text.secondary' }}>{slot.shift.time}</TableCell>
@@ -81,7 +81,7 @@ export function CoverageView() {
         <StatusLabel status={status} options={COVERAGE_STATUS_OPTIONS} />
       </TableCell>
       <TableCell>{renderActions(slot)}</TableCell>
-    </TableRow>
+    </ClickableTableRow>
   );
 
   const getMeta = ({ slot, status, calledOut }) => {
@@ -92,6 +92,7 @@ export function CoverageView() {
   const renderListItem = ({ _id, slot, status, calledOut }) => (
     <ListItemRow
       key={_id}
+      onOpen={() => setSelectedSlot(slot)}
       title={formatShiftDate(slot.shift)}
       label={<StatusLabel status={status} options={COVERAGE_STATUS_OPTIONS} />}
       description={formatShiftPlace(slot.shift)}

@@ -43,6 +43,10 @@ export const superAdminApi = baseApi.injectEndpoints({
       transformResponse: toData,
       invalidatesTags: (result, error) => (error ? [] : ALL_TAGS),
     }),
+    peekFacility: builder.mutation({
+      query: (id) => ({ url: ROUTES.FACILITY_PEEK(id), method: 'POST' }),
+      transformResponse: toData,
+    }),
     getInvitations: builder.query({
       query: (filters) => ({ url: ROUTES.INVITATIONS, params: toListParams(filters) }),
       transformResponse: toListResponse,
@@ -79,6 +83,7 @@ export const {
   useCreateFacilityMutation,
   useUpdateFacilityMutation,
   useUpdateFacilityStatusMutation,
+  usePeekFacilityMutation,
   useGetInvitationsQuery,
   useResendInvitationMutation,
   useGetOperationsQuery,

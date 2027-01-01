@@ -1,5 +1,4 @@
 import Link from '@mui/material/Link';
-import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 
 import { paths } from 'src/routes/paths';
@@ -13,28 +12,33 @@ import { INVITATION_STATUS, INVITATION_STATUS_OPTIONS } from 'src/constants/faci
 
 import { ListItemRow } from 'src/components/list-item-row';
 import { StatusLabel } from 'src/components/status-label';
+import { ClickableTableRow } from 'src/components/generic-table/clickable-table-row';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 
 export function InvitationTableRow({ invitation, isResending, onPreview, onResend, isListItem }) {
   const router = useRouter();
   const detailsPath = paths.superAdmin.facilities.details(invitation.facilityId);
   const isPending = invitation.status === INVITATION_STATUS.PENDING;
+  const isAccepted = invitation.status === INVITATION_STATUS.ACCEPTED;
+  const openAccepted = isAccepted ? () => router.push(detailsPath) : undefined;
+  const openDetails = isPending ? onPreview : openAccepted;
 
   const actions = [
     {
       key: 'view',
       icon: 'solar:eye-bold',
       tooltip: 'View details',
-      onClick: () => router.push(detailsPath),
-      hidden: invitation.status !== INVITATION_STATUS.ACCEPTED,
+      onClick: openDetails,
+      hidden: !isAccepted,
     },
-    { key: 'preview', icon: 'solar:eye-bold', tooltip: 'Preview invitation', onClick: onPreview, hidden: !isPending },
+    { key: 'preview', icon: 'solar:eye-bold', tooltip: 'Preview invitation', onClick: openDetails, hidden: !isPending },
     { key: 'resend', icon: 'solar:plain-bold', tooltip: isResending ? 'Sending…' : 'Resend email', color: 'primary', onClick: onResend, hidden: !isPending },
   ];
 
   if (isListItem) {
     return (
       <ListItemRow
+        onOpen={openDetails}
         title={invitation.name}
         label={<StatusLabel status={invitation.status} options={INVITATION_STATUS_OPTIONS} />}
         description={invitation.email}
@@ -45,7 +49,7 @@ export function InvitationTableRow({ invitation, isResending, onPreview, onResen
   }
 
   return (
-    <TableRow hover>
+    <ClickableTableRow onOpen={openDetails}>
       <TableCell>
         <Link component={RouterLink} href={detailsPath} color="inherit" variant="subtitle2">
           {invitation.facilityName}
@@ -61,6 +65,6 @@ export function InvitationTableRow({ invitation, isResending, onPreview, onResen
       <TableCell sx={{ py: 0 }}>
         <GenericTableRowActions actions={actions} />
       </TableCell>
-    </TableRow>
+    </ClickableTableRow>
   );
 }

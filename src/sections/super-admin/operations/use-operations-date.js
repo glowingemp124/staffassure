@@ -12,7 +12,14 @@ export function useOperationsDate() {
 
   const setDate = useCallback(
     (value) => {
-      if (value?.isValid()) setSearchParams({ date: value.format(DATE_FORMAT) }, { replace: true });
+      if (!value?.isValid()) return;
+      setSearchParams(
+        (params) => {
+          params.set('date', value.format(DATE_FORMAT));
+          return params;
+        },
+        { replace: true }
+      );
     },
     [setSearchParams]
   );

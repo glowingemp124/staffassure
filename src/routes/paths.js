@@ -118,6 +118,7 @@ export const paths = {
       details: (id) => `${ROOTS.SUPER_ADMIN_DASHBOARD}/facilities/${id}`,
       edit: (id) => `${ROOTS.SUPER_ADMIN_DASHBOARD}/facilities/${id}/edit`,
     },
+    coverage: `${ROOTS.SUPER_ADMIN_DASHBOARD}/coverage`,
     invitations: `${ROOTS.SUPER_ADMIN_DASHBOARD}/invitations`,
     activity: `${ROOTS.SUPER_ADMIN_DASHBOARD}/activity`,
     profile: `${ROOTS.SUPER_ADMIN_DASHBOARD}/profile`,

@@ -30,6 +30,8 @@ export const mockBaseQuery = async (args, { getState }) => {
   if (!route.isPublic && !session) return toError(401, 'Your session has expired. Please sign in again.');
   if (route.roles && !route.roles.includes(session.role)) return toError(403, 'You don’t have access to this');
 
+  if (route.isPersonal && session.isPeeking) return toError(403, 'Profiles can’t be opened in peek mode');
+
   try {
     return { data: await runMockHandler(route, { body, query, params: url.match(route.pattern).slice(1), session }) };
   } catch (error) {

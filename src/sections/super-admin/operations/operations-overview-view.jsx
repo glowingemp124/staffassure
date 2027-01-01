@@ -4,13 +4,13 @@ import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Skeleton from '@mui/material/Skeleton';
 import Button from '@mui/material/Button';
-import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
+import { useRouter } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
 
 import { useResponsive } from 'src/hooks/use-responsive';
@@ -30,6 +30,7 @@ import { EmptyContent } from 'src/components/empty-content';
 import { ErrorContent } from 'src/components/error-content';
 import { CoverageMeter } from 'src/components/coverage-meter';
 import { TableSkeleton, TableHeadCustom } from 'src/components/table';
+import { ClickableTableRow } from 'src/components/generic-table/clickable-table-row';
 
 import { OperationsStats } from './operations-stats';
 import { useOperationsDate } from './use-operations-date';
@@ -45,12 +46,15 @@ const COLUMNS = [
 ];
 
 export function OperationsOverviewView() {
+  const router = useRouter();
   const isPhone = useResponsive('down', 'sm');
   const { date, setDate } = useOperationsDate();
   const { data, error, isLoading, isFetching, refetch } = useGetOperationsQuery({ date });
 
+  const getDetailsPath = (id) => `${paths.superAdmin.operations.details(id)}?date=${date}`;
+
   const renderRow = ({ _id, name, careType, isScheduled, coverage, pendingRequests }) => (
-    <TableRow key={_id} hover>
+    <ClickableTableRow key={_id} onOpen={() => router.push(getDetailsPath(_id))}>
       <TableCell>
         <Typography variant="subtitle2">{name}</Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -62,18 +66,19 @@ export function OperationsOverviewView() {
       <TableCell>{isScheduled ? coverage.callOuts : '—'}</TableCell>
       <TableCell>{pendingRequests}</TableCell>
       <TableCell>
-        <Button component={RouterLink} href={`${paths.superAdmin.operations.details(_id)}?date=${date}`} size="small">
+        <Button component={RouterLink} href={getDetailsPath(_id)} size="small">
           View details
         </Button>
       </TableCell>
-    </TableRow>
+    </ClickableTableRow>
   );
 
   const renderListItem = ({ _id, name, isScheduled, coverage, pendingRequests }) => (
     <ListItemRow
       key={_id}
+      onOpen={() => router.push(getDetailsPath(_id))}
       title={name}
-      href={`${paths.superAdmin.operations.details(_id)}?date=${date}`}
+      href={getDetailsPath(_id)}
       label={isScheduled && <Label color={coverage.open ? 'warning' : 'success'}>{coverage.open ? `${coverage.open} open` : 'Full'}</Label>}
       meta={[isScheduled ? pluralize(coverage.callOuts, 'call-out') : 'No schedule for this date', pluralize(pendingRequests, 'pending request')].join(', ')}
     >

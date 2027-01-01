@@ -2,14 +2,13 @@ import { useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 
-import { paths } from 'src/routes/paths';
+import { selectUser, selectIsPeeking } from 'src/store/slices/userSlice';
 
-import { selectUser } from 'src/store/slices/userSlice';
-
-import { getSignInPath } from '../utils';
+import { getSignInPath, getOwnPagePath } from '../utils';
 
 export function ProtectedRoute({ children, allowedRoles }) {
   const user = useSelector(selectUser);
+  const isPeeking = useSelector(selectIsPeeking);
   const location = useLocation();
   const wasSignedIn = useRef(!!user);
 
@@ -20,7 +19,7 @@ export function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (!allowedRoles.includes(user.role)) {
-    return <Navigate to={paths.page403} replace />;
+    return <Navigate to={getOwnPagePath(user.role, isPeeking)} replace />;
   }
 
   return children ?? <Outlet />;

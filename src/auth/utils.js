@@ -13,6 +13,12 @@ export const getSignInPath = (roles) => (roles.includes(ROLES.SUPER_ADMIN) ? pat
 
 export const getRoleHome = (role) => ROLE_HOME[role] ?? paths.page403;
 
+/** Where to go from another role's page. Starting or leaving peek mode, or going back across it, moves an admin between the two. */
+export const getOwnPagePath = (role, isPeeking) => {
+  if (isPeeking) return getRoleHome(role);
+  return role === ROLES.SUPER_ADMIN ? paths.superAdmin.facilities.root : paths.page403;
+};
+
 export const getPostLoginPath = (role, requestedPath) => {
   const home = getRoleHome(role);
   return requestedPath?.startsWith(home) ? requestedPath : home;

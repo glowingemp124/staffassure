@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import Switch from '@mui/material/Switch';
-import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 
 import { paths } from 'src/routes/paths';
@@ -26,6 +25,7 @@ import { PageHeader } from 'src/components/page-header';
 import { ListItemRow } from 'src/components/list-item-row';
 import { StatusLabel } from 'src/components/status-label';
 import { DataTable } from 'src/components/generic-table/data-table';
+import { ClickableTableRow } from 'src/components/generic-table/clickable-table-row';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 import { createFilterField, getDefaultFilters } from 'src/components/generic-table/table-filter-fields';
 
@@ -68,7 +68,11 @@ export function OnboardingView() {
 
   const renderParts = (person) => {
     const { _id, name, status, inBackupPool = false } = person;
+    const isInvited = status === ACCESS_STATUS.INVITED;
+    const openDetails = () => (isInvited ? setPersonToAccept(person) : router.push(paths.facilityAdmin.staff.details(_id)));
+
     return {
+      openDetails,
       label: <StatusLabel status={status} options={ACCESS_STATUS_OPTIONS} />,
       backup: (
         <Switch
@@ -81,12 +85,12 @@ export function OnboardingView() {
       actions: (
         <GenericTableRowActions
           actions={
-            status === ACCESS_STATUS.INVITED
+            isInvited
               ? [
-            { key: 'preview', icon: 'solar:letter-opened-bold', tooltip: 'Preview invitation', onClick: () => setPersonToAccept(person) },
+            { key: 'preview', icon: 'solar:letter-opened-bold', tooltip: 'Preview invitation', onClick: openDetails },
             { key: 'resend', icon: 'solar:plain-bold', tooltip: 'Resend invitation', onClick: () => save(resend(_id), `Invitation sent to ${name}`) },
           ]
-              : [{ key: 'view', icon: 'solar:eye-bold', tooltip: 'View profile', onClick: () => router.push(paths.facilityAdmin.staff.details(_id)) }]
+              : [{ key: 'view', icon: 'solar:eye-bold', tooltip: 'View profile', onClick: openDetails }]
           }
         />
       ),
@@ -94,9 +98,9 @@ export function OnboardingView() {
   };
 
   const renderRow = (person) => {
-    const { label, backup, actions } = renderParts(person);
+    const { label, backup, actions, openDetails } = renderParts(person);
     return (
-      <TableRow key={person._id} hover>
+      <ClickableTableRow key={person._id} onOpen={openDetails}>
         <TableCell sx={{ typography: 'subtitle2' }}>{person.name}</TableCell>
         <TableCell sx={{ color: 'text.secondary' }}>{person.email}</TableCell>
         <TableCell>{getQualification(person)}</TableCell>
@@ -104,15 +108,16 @@ export function OnboardingView() {
         <TableCell>{label}</TableCell>
         <TableCell>{backup}</TableCell>
         <TableCell>{actions}</TableCell>
-      </TableRow>
+      </ClickableTableRow>
     );
   };
 
   const renderListItem = (person) => {
-    const { label, backup, actions } = renderParts(person);
+    const { label, backup, actions, openDetails } = renderParts(person);
     return (
       <ListItemRow
         key={person._id}
+        onOpen={openDetails}
         title={person.name}
         label={label}
         description={getQualification(person)}

@@ -2,7 +2,7 @@ import { fetchBaseQuery } from '@reduxjs/toolkit/query';
 
 import { CONFIG } from 'src/config-global';
 
-import { logout, selectUser } from './slices/userSlice';
+import { logout, exitPeek, selectUser, selectIsPeeking } from './slices/userSlice';
 
 const httpBaseQuery = fetchBaseQuery({
   baseUrl: CONFIG.api.baseUrl,
@@ -28,7 +28,7 @@ const baseQuery = async (args, api, extraOptions) => {
   const result = await sendRequest(args, api, extraOptions);
 
   if (result.error?.status === 401 && selectUser(api.getState())) {
-    api.dispatch(logout());
+    api.dispatch(selectIsPeeking(api.getState()) ? exitPeek() : logout());
   }
 
   return result;

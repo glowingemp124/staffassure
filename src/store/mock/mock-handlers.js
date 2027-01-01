@@ -7,14 +7,14 @@ import { ROLES, ROLE_LABELS, FACILITY_ROLES } from 'src/constants/roles';
 import { FACILITY_STATUS, INVITATION_STATUS } from 'src/constants/facility';
 
 import { API_ROUTES } from '../apiRoutes';
-import { getDrafts } from './mock-schedule';
+import { getDrafts, createSchedule } from './mock-schedule';
 import { MockApiError } from './mock-error';
 import { db, saveDb, createAccount } from './mock-db';
 import { listResponse, countByStatus } from './mock-list';
 import { facilityAdminRoutes } from './mock-facility-handlers';
 import { getWorkload, createEmptyWorkforce } from './mock-workforce';
 import { MOCK_RESET_TOKEN, MOCK_VERIFICATION_CODE } from './mock-user';
-import { signIn, getPassword, setPassword, toBasicInfo } from './mock-session';
+import { signIn, getPassword, setPassword, toBasicInfo, startPeekSession } from './mock-session';
 import { getShiftBoard, getPeriodReport } from './mock-dashboard';
 import { sumCoverage, getFacilityCoverage } from './mock-coverage';
 
@@ -155,6 +155,13 @@ const updateFacilityStatus = ({ body, params: [id] }) => {
   return { data: toFacility(facility) };
 };
 
+const peekFacility = ({ params: [id] }) => {
+  const facility = findFacility(id);
+  const session = startPeekSession(facility);
+  logActivity(facility, 'Opened facility in peek mode');
+  return { data: session };
+};
+
 const resendInvitation = ({ params: [id] }) => {
   const facility = db.facilities.find((item) => item.accounts.some((account) => account._id === id));
   if (!facility) throw new MockApiError(404, 'Invitation not found');
@@ -262,8 +269,21 @@ const getFacilityOperations = ({ query: { date }, params: [id] }) => {
   if (getStatus(facility) !== FACILITY_STATUS.ACTIVE) {
     throw new MockApiError(409, 'Operations are available once the facility is active');
   }
+  const { isScheduled, units, coverage } = getFacilityCoverage(facility, date);
+  const { getDay, toClientSlot } = createSchedule(facility);
+  const slots = getDay(date);
+
   return {
-    data: { date, facility: toFacility(facility), workload: { ...getWorkload(facility), draftShifts: getDrafts(facility).length }, ...getFacilityCoverage(facility, date) },
+    data: {
+      date,
+      facility: toFacility(facility),
+      workload: { ...getWorkload(facility), draftShifts: getDrafts(facility).length },
+      isScheduled,
+      units,
+      coverage,
+      unfilled: slots.filter(({ staffId, isDraft }) => !staffId || isDraft).map(toClientSlot),
+      callOuts: slots.filter(({ callOut }) => callOut).map(toClientSlot),
+    },
   };
 };
 
@@ -274,11 +294,11 @@ const accountRoutes = [
   { method: 'POST', path: API_ROUTES.AUTH.FORGOT_PASSWORD, handler: forgotPassword, isPublic: true },
   { method: 'POST', path: API_ROUTES.AUTH.VERIFY_CODE, handler: verifyCode, isPublic: true },
   { method: 'POST', path: API_ROUTES.AUTH.RESET_PASSWORD, handler: resetPassword, isPublic: true },
-  { method: 'GET', path: API_ROUTES.AUTH.PROFILE, handler: ({ session }) => ({ data: toBasicInfo(session.user) }) },
-  { method: 'PATCH', path: API_ROUTES.AUTH.PROFILE, handler: ({ body: { name, phone }, session }) => saveProfile(session, { name, phone }) },
-  { method: 'POST', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: async ({ body, session }) => saveProfile(session, { photoURL: await readAsDataUrl(body.get('photo')) }) },
-  { method: 'DELETE', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: ({ session }) => saveProfile(session, { photoURL: '' }) },
-  { method: 'POST', path: API_ROUTES.AUTH.CHANGE_PASSWORD, handler: changePassword },
+  { isPersonal: true, method: 'GET', path: API_ROUTES.AUTH.PROFILE, handler: ({ session }) => ({ data: toBasicInfo(session.user) }) },
+  { isPersonal: true, method: 'PATCH', path: API_ROUTES.AUTH.PROFILE, handler: ({ body: { name, phone }, session }) => saveProfile(session, { name, phone }) },
+  { isPersonal: true, method: 'POST', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: async ({ body, session }) => saveProfile(session, { photoURL: await readAsDataUrl(body.get('photo')) }) },
+  { isPersonal: true, method: 'DELETE', path: API_ROUTES.AUTH.PROFILE_PHOTO, handler: ({ session }) => saveProfile(session, { photoURL: '' }) },
+  { isPersonal: true, method: 'POST', path: API_ROUTES.AUTH.CHANGE_PASSWORD, handler: changePassword },
 ];
 
 const superAdminRoutes = [
@@ -289,6 +309,7 @@ const superAdminRoutes = [
   { method: 'GET', path: ROUTES.FACILITY_BY_ID(ID), handler: ({ params: [id] }) => ({ data: toFacility(findFacility(id)) }) },
   { method: 'PUT', path: ROUTES.FACILITY_BY_ID(ID), handler: updateFacility },
   { method: 'PATCH', path: ROUTES.FACILITY_STATUS(ID), handler: updateFacilityStatus },
+  { method: 'POST', path: ROUTES.FACILITY_PEEK(ID), handler: peekFacility },
   { method: 'GET', path: ROUTES.INVITATIONS, handler: ({ query }) => listResponse(getInvitations(), query, ['name', 'email', 'facilityName']) },
   { method: 'POST', path: ROUTES.INVITATION_RESEND(ID), handler: resendInvitation },
   { method: 'GET', path: ROUTES.OPERATIONS, handler: getOperations },

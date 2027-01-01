@@ -18,6 +18,7 @@ export const API_ROUTES = {
     FACILITY_STATS: `${SUPER_ADMIN}/facilities/stats`,
     FACILITY_BY_ID: (id) => `${SUPER_ADMIN}/facilities/${id}`,
     FACILITY_STATUS: (id) => `${SUPER_ADMIN}/facilities/${id}/status`,
+    FACILITY_PEEK: (id) => `${SUPER_ADMIN}/facilities/${id}/peek`,
     INVITATIONS: `${SUPER_ADMIN}/invitations`,
     INVITATION_RESEND: (id) => `${SUPER_ADMIN}/invitations/${id}/resend`,
     OPERATIONS: `${SUPER_ADMIN}/operations`,

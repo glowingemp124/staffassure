@@ -12,6 +12,7 @@ import { ProtectedRoute } from 'src/auth/guard';
 const DashboardPage = lazy(() => import('src/pages/super-admin/dashboard'));
 const OperationsPage = lazy(() => import('src/pages/super-admin/operations'));
 const OperationsDetailsPage = lazy(() => import('src/pages/super-admin/operations/details'));
+const CoveragePage = lazy(() => import('src/pages/super-admin/coverage'));
 const FacilityListPage = lazy(() => import('src/pages/super-admin/facilities/list'));
 const FacilityCreatePage = lazy(() => import('src/pages/super-admin/facilities/new'));
 const FacilityDetailsPage = lazy(() => import('src/pages/super-admin/facilities/details'));
@@ -36,6 +37,7 @@ export const superAdminRoutes = [
       { index: true, element: <DashboardPage /> },
       { path: 'operations', element: <OperationsPage /> },
       { path: 'operations/:id', element: <OperationsDetailsPage /> },
+      { path: 'coverage', element: <CoveragePage /> },
       { path: 'facilities', element: <FacilityListPage /> },
       { path: 'facilities/new', element: <FacilityCreatePage /> },
       { path: 'facilities/:id', element: <FacilityDetailsPage /> },

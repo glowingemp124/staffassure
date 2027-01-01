@@ -49,6 +49,7 @@ The template's demo pages (`/dashboard`, `/admin-dashboard`, `/components`) are 
 - Anything used more than once becomes a reusable component. Check these first: `PageHeader`, `DataTable`, `StatCardGrid`, `ChartCard`, `SegmentedControl`, `RadialGauge`, `AnimateNumber`, `AnimatedBar`, `IconTile`, `InitialsAvatar`, `CoverageMeter`, `StatusLabel`, `InfoRow`, `ListItemRow`, `ErrorContent`, `RefreshButton`, `Field.*` (`Field.ToggleGroup` for picking several short options).
 - Every page uses `PageHeader` with `onRefresh` and `isRefreshing`, which puts the animated refresh icon beside the title.
 - List tables use `useDataTable` with `defaultDense: true` and keep rows to one line.
+- When a row has a view action, the whole row opens it: use `ClickableTableRow` and `ListItemRow` with `onOpen`. Keep the eye icon for keyboard users; icons, links and switches do only their own job.
 - The Super Admin is the product owner. Never mention that role on the landing page or in anything facility teams see. The landing page links to admin sign-in only from its navbar.
 - Never hardcode paths, roles, statuses or the product name. Use `paths` and `src/constants`.
 - Anything clickable shows a pointer cursor. `global.css` covers standard elements; add `cursor: 'pointer'` to custom ones.
@@ -79,6 +80,7 @@ There is no backend yet, and none should be built: screens use mock data only. `
 - Success is `{ data, meta? }`. Errors are `{ message, errors: { field: message } }`.
 - Facility teams sign in at `/sign-in`, Super Admins at `/admin/sign-in`; each rejects the other's accounts. Reset pages follow the same split. Inside auth pages take paths from `useAuthPortal`, never from `paths.auth` directly.
 - Demo logins, password `Admin@123`: `superadmin@staffassure.com` (Super Admin), `dana@`, `evelyn@` and `lucas@willow.example` (Facility Admin, Director, Supervisor). `/sign-in` offers the three facility roles through `DemoRolePicker`, only while mock data is on. `/admin/sign-in` is prefilled through `VITE_LOGIN_*`; never set those for production, because they ship in the bundle.
+- Peek mode: from the Facilities table a Super Admin opens an active facility with full Facility Admin access. `startPeek` swaps the session in `userSlice` and keeps the admin's own in `admin`; `exitPeek` restores it. `PeekBar` shows it at the top. Changes are logged as "StaffAssure support", never under the facility admin's name, and the profile is closed.
 - Each mock route lists the `roles` that may call it. Facility routes default to the Facility Admin.
 - `demoCode` in the forgot-password response shows the verification code on screen. Only the mock may return it. A real API must never do so, because anyone could then reset any account.
 

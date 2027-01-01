@@ -5,10 +5,12 @@ import Typography from '@mui/material/Typography';
 
 import { RouterLink } from 'src/routes/components';
 
-/** Phone counterpart of a table row: title and status on top, details below, actions at the end. */
-export function ListItemRow({ title, href, label, description, meta, actions, children }) {
+import { getRowClickProps } from 'src/components/generic-table/row-click';
+
+/** Phone counterpart of a table row: title and status on top, details below, actions at the end. `onOpen` makes the whole row clickable. */
+export function ListItemRow({ title, href, label, description, meta, actions, onOpen, children }) {
   return (
-    <Box component="li" sx={{ px: 2, py: 1.5, borderBottom: '1px dashed', borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
+    <Box component="li" {...getRowClickProps(onOpen)} sx={{ cursor: onOpen && 'pointer', px: 2, py: 1.5, borderBottom: '1px dashed', borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
       <Stack direction="row" alignItems="center" spacing={1}>
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           {href ? (

@@ -12,6 +12,8 @@ One role is finished before the next begins.
 - Sign in, forgot password, verification code, reset password
 - Dashboard with period filter, trends, rankings and items needing attention
 - Operations overview and per-facility coverage
+- Coverage: pick a facility and date, with Coverage, Unfilled and Call-outs tabs that explain the figure
+- Peek mode: open an active facility as its Facility Admin from the Facilities table
 - Facilities: list, create, edit, details, activate and deactivate
 - Invitations: list, preview, resend
 - Activity log

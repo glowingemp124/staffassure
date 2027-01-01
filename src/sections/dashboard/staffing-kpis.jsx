@@ -1,33 +1,38 @@
-import { fPercent } from 'src/utils/format-number';
+import dayjs from 'dayjs';
 
-import { ChangeLabel } from './change-label';
+import { fNumber, fPercent } from 'src/utils/format-number';
+
 import { getFillRate, getRateChange, getCountChange } from './utils';
 
-export const getStaffingKpis = ({ totals, previousTotals, trend } = {}) => {
-  const scheduled = (trend ?? []).filter(({ total }) => total);
+const getDailyAverage = (count, { start, end }) => {
+  if (!count) return 'None in this period';
+  const average = count / (dayjs(end).diff(start, 'day') + 1);
+  return average < 1 ? 'Less than 1 a day' : `About ${Math.round(average)} a day`;
+};
+
+export const getStaffingKpis = (report) => {
+  const { totals, previousTotals } = report ?? {};
+
+  const toCountKpi = (key) =>
+    totals && {
+      value: totals[key],
+      format: fNumber,
+      summary: getDailyAverage(totals[key], report),
+      change: { value: getCountChange(totals[key], previousTotals?.[key]) },
+    };
 
   return [
     {
       title: 'Coverage',
       icon: 'solar:shield-check-bold-duotone',
-      value: totals ? getFillRate(totals) : null,
-      format: fPercent,
-      values: scheduled.map(getFillRate),
-      change: totals && <ChangeLabel change={getRateChange(totals, previousTotals)} unit=" pts" isUpGood steadyBelow={0.5} />,
+      ...(totals && {
+        value: getFillRate(totals),
+        format: fPercent,
+        summary: `${fNumber(totals.filled)} of ${fNumber(totals.total)} positions filled`,
+        change: { value: getRateChange(totals, previousTotals), previous: previousTotals && fPercent(getFillRate(previousTotals)), isUpGood: true, steadyBelow: 0.5 },
+      }),
     },
-    {
-      title: 'Unfilled',
-      icon: 'solar:user-cross-bold-duotone',
-      value: totals?.open ?? null,
-      values: scheduled.map(({ open, total }) => open / total),
-      change: totals && <ChangeLabel change={getCountChange(totals.open, previousTotals?.open)} />,
-    },
-    {
-      title: 'Call-outs',
-      icon: 'solar:phone-calling-bold-duotone',
-      value: totals?.callOuts ?? null,
-      values: scheduled.map(({ callOuts, total }) => callOuts / total),
-      change: totals && <ChangeLabel change={getCountChange(totals.callOuts, previousTotals?.callOuts)} />,
-    },
+    { title: 'Unfilled', icon: 'solar:user-cross-bold-duotone', ...toCountKpi('open') },
+    { title: 'Call-outs', icon: 'solar:phone-calling-bold-duotone', ...toCountKpi('callOuts') },
   ];
 };

@@ -25,7 +25,7 @@ const COLUMNS = [
   { id: 'admin', label: 'Facility admin' },
   { id: 'staffCount', label: 'Staff' },
   { id: 'status', label: 'Status' },
-  { id: 'actions', label: '', width: 110 },
+  { id: 'actions', label: '', width: 150 },
 ];
 
 const FILTER_FIELDS = [
